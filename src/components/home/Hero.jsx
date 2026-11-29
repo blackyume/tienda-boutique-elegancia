@@ -85,10 +85,15 @@ export const Hero = () => {
     // Los textos viejos que quedaron guardados en el CMS se muestran con la
     // forma nueva; lo que el dueño edite después manda igual.
     const LEGADO = { 'DE LA ELEGANCIA': 'de la Elegancia', 'EXPLORAR SHOP': 'Ver la tienda' };
+    const TAGLINE_NUEVO = 'El arte de dejar huella. Siluetas atemporales, curadas con criterio de atelier para mujeres que eligen distinguirse sin esfuerzo.';
+    const LEGADO_TAGLINE = {
+        'Elegancia que habla por vos. Prendas elegidas una a una para la mujer que se viste con intención.': TAGLINE_NUEVO,
+    };
     const subtitle = LEGADO[siteConfig?.hero?.subtitle] || siteConfig?.hero?.subtitle || 'de la Elegancia';
     // El eslogan de la marca. Habla de la clienta y de cómo se elige acá, sin
     // repetir el titular de la sección La Boutique, que ya cuenta el detalle.
-    const tagline = siteConfig?.hero?.tagline || siteConfig?.hero?.description || 'Elegancia que habla por vos. Prendas elegidas una a una para la mujer que se viste con intención.';
+    const taglineGuardado = siteConfig?.hero?.tagline || siteConfig?.hero?.description || '';
+    const tagline = LEGADO_TAGLINE[taglineGuardado] || taglineGuardado || TAGLINE_NUEVO;
     const [, lema, resto] = tagline.match(/^(.+?[.!?])\s+(\S.*)$/s) || [];
     const buttonText = LEGADO[siteConfig?.hero?.buttonText] || siteConfig?.hero?.buttonText || 'Ver la tienda';
     const buttonLink = siteConfig?.hero?.buttonLink || 'shop';
