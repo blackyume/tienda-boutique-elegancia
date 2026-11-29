@@ -139,16 +139,6 @@ export const Hero = () => {
     const taglineGuardado = siteConfig?.hero?.tagline || siteConfig?.hero?.description || '';
     const tagline = LEGADO_TAGLINE[taglineGuardado] || taglineGuardado || TAGLINE_NUEVO;
     const [, lema, resto] = tagline.match(/^(.+?[.!?])\s+(\S.*)$/s) || [];
-    const buttonText = LEGADO[siteConfig?.hero?.buttonText] || siteConfig?.hero?.buttonText || 'Ver la tienda';
-    const buttonLink = siteConfig?.hero?.buttonLink || 'shop';
-
-    const primaryAction = (e) => {
-        if (!buttonLink) return;
-        if (buttonLink.startsWith('http')) { window.location.href = buttonLink; return; }
-        if (buttonLink === 'shop') return;
-        e.preventDefault();
-        document.getElementById(buttonLink)?.scrollIntoView({ behavior: 'smooth' });
-    };
 
     // Las portadas propias vienen en WebP y en una versión de teléfono: son el
     // elemento más pesado de la home y el que marca el LCP. En JPG a 2400px
@@ -270,28 +260,10 @@ export const Hero = () => {
 
                 <span className="portada-regla hidden lg:block h-px w-14 bg-cielo-gold/50 mt-9" />
 
-                <div className="mt-5 lg:mt-9 flex flex-col items-start gap-6 lg:gap-9 animate-fadeIn opacity-0 [animation-delay:850ms]">
-                    <p className="order-2 lg:order-1 text-sm lg:text-[0.95rem] text-noche-300/90 max-w-sm font-light leading-relaxed">
+                <div className="mt-5 lg:mt-9 flex flex-col items-start animate-fadeIn opacity-0 [animation-delay:850ms]">
+                    <p className="text-sm lg:text-[0.95rem] text-noche-300/90 max-w-sm font-light leading-relaxed">
                         {lema ? resto : tagline}
                     </p>
-
-                    <div className="order-1 lg:order-2 flex flex-wrap items-center gap-x-8 gap-y-5">
-                        <Link
-                            to="/shop"
-                            onClick={primaryAction}
-                            className="btn-oro group inline-flex items-center gap-3 px-9 py-4 bg-cielo-gold text-[#11100D] font-cinzel font-semibold text-2xs uppercase tracking-[0.3em] transition-colors duration-300 hover:bg-[#F3D985]"
-                        >
-                            <span>{buttonText}</span>
-                            <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                        </Link>
-                        <a
-                            href="#categories"
-                            onClick={(e) => { e.preventDefault(); document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' }); }}
-                            className="font-cinzel text-2xs uppercase tracking-[0.3em] text-noche-100/85 border-b border-cielo-gold/40 pb-1.5 transition-colors hover:text-white hover:border-cielo-gold"
-                        >
-                            Categorías
-                        </a>
-                    </div>
                 </div>
 
                 {/* Ficha editorial viva de la prenda en pantalla: placa de alto contraste justo debajo de los botones */}
