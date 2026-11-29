@@ -245,56 +245,55 @@ export const Hero = () => {
                     </div>
                 </div>
 
+                {/* Ficha editorial viva de la prenda en pantalla: placa de alto contraste justo debajo de los botones */}
+                {desfile && estadoDesfile?.modelo && (
+                    <div
+                        className={`hidden lg:flex flex-col gap-2.5 mt-10 max-w-sm px-5 py-4 bg-[#11100D]/80 backdrop-blur-md border border-cielo-gold/35 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)] transition-all duration-700 ease-out ${
+                            mostrarFichaLook ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+                        }`}
+                    >
+                        <div className="flex items-center justify-between gap-4">
+                            <span className="font-cinzel text-[11px] uppercase tracking-[0.35em] text-cielo-gold font-semibold">
+                                LOOK {numeroLook} · {totalLooks}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => siguienteLookRef.current?.()}
+                                className="group inline-flex items-center gap-1 font-cinzel text-[10px] uppercase tracking-[0.26em] text-noche-100/85 hover:text-cielo-gold transition-colors"
+                                aria-label="Pasar al siguiente look del desfile"
+                            >
+                                <span>Siguiente</span>
+                                <ChevronRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                            </button>
+                        </div>
+
+                        <div className="flex items-baseline justify-between gap-4">
+                            <span className="font-serif text-xl lg:text-2xl tracking-wide text-white">
+                                {estadoDesfile.modelo.nombre}
+                            </span>
+                            <Link
+                                to={enlaceLook}
+                                className="group shrink-0 inline-flex items-center gap-1.5 font-cinzel text-[11px] uppercase tracking-[0.24em] text-[#F3D985] border-b border-[#F3D985]/60 pb-0.5 transition-colors hover:text-white hover:border-white"
+                            >
+                                <span>Ver prenda</span>
+                                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                            </Link>
+                        </div>
+
+                        <div className="w-full h-[2px] bg-cielo-gold/20 overflow-hidden mt-0.5" aria-hidden="true">
+                            <div
+                                key={`barra-${estadoDesfile.paso}`}
+                                className="h-full bg-gradient-to-r from-cielo-gold/70 via-cielo-gold to-[#F3D985]"
+                                style={{
+                                    animation: estadoDesfile.fase === 'pose' ? 'portada-progreso 8s linear forwards' : 'none',
+                                    width: estadoDesfile.fase === 'pose' ? '0%' : '100%',
+                                }}
+                            />
+                        </div>
+                    </div>
+                )}
+
             </div>
-
-            {/* Ficha editorial viva sincronizada con la prenda actual del desfile */}
-            {desfile && estadoDesfile?.modelo && (
-                <div
-                    className={`hidden lg:flex flex-col gap-2.5 absolute bottom-10 left-[5.5vw] z-20 max-w-xs transition-all duration-700 ease-out ${
-                        mostrarFichaLook ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
-                    }`}
-                >
-                    <div className="flex items-center gap-3">
-                        <span className="font-cinzel text-[10px] uppercase tracking-[0.38em] text-cielo-gold/90">
-                            LOOK {numeroLook} · {totalLooks}
-                        </span>
-                        <span className="h-px w-6 bg-cielo-gold/40" aria-hidden="true" />
-                        <button
-                            type="button"
-                            onClick={() => siguienteLookRef.current?.()}
-                            className="group inline-flex items-center gap-1 font-cinzel text-[9px] uppercase tracking-[0.28em] text-noche-300/80 hover:text-cielo-gold transition-colors"
-                            aria-label="Pasar al siguiente look del desfile"
-                        >
-                            <span>Siguiente</span>
-                            <ChevronRight className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </button>
-                    </div>
-
-                    <div className="flex items-baseline gap-4">
-                        <span className="font-serif text-lg tracking-wide text-noche-100">
-                            {estadoDesfile.modelo.nombre}
-                        </span>
-                        <Link
-                            to={enlaceLook}
-                            className="group inline-flex items-center gap-1.5 font-cinzel text-[10px] uppercase tracking-[0.26em] text-cielo-gold/90 border-b border-cielo-gold/40 pb-0.5 transition-colors hover:text-[#F3D985] hover:border-[#F3D985]"
-                        >
-                            <span>Ver prenda</span>
-                            <ArrowRight className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
-                        </Link>
-                    </div>
-
-                    <div className="w-44 h-px bg-cielo-gold/20 overflow-hidden" aria-hidden="true">
-                        <div
-                            key={`barra-${estadoDesfile.paso}`}
-                            className="h-full bg-gradient-to-r from-cielo-gold/60 via-cielo-gold to-[#F3D985]"
-                            style={{
-                                animation: estadoDesfile.fase === 'pose' ? 'portada-progreso 8s linear forwards' : 'none',
-                                width: estadoDesfile.fase === 'pose' ? '0%' : '100%',
-                            }}
-                        />
-                    </div>
-                </div>
-            )}
 
             <div className="absolute bottom-10 right-8 z-10 hidden lg:flex flex-col items-center gap-3 opacity-40">
                 <span className="text-[9px] uppercase tracking-[0.4em] text-noche-300/85 [writing-mode:vertical-rl]">Scroll</span>
