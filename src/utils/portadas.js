@@ -29,6 +29,7 @@ export const DESFILE = {
         {
             nombre: 'Gamulán Crema',
             buscar: ['gamulan', 'crema', 'nude'],
+            calzado: 'botas',
             foto: '/portada-deco-1.webp',
             pose: '/desfile/gamulan-pose-v2.mp4',
             entra: '/desfile/gamulan-entra-v2.mp4',
@@ -37,6 +38,7 @@ export const DESFILE = {
         {
             nombre: 'Campera Chocolate',
             buscar: ['campera', 'chocolate'],
+            calzado: 'botas',
             foto: '/desfile/chocolate-pose.webp',
             pose: '/desfile/chocolate-pose-v2.mp4',
             entra: '/desfile/chocolate-entra-v2.mp4',
@@ -45,6 +47,7 @@ export const DESFILE = {
         {
             nombre: 'Sweater Negro',
             buscar: ['sweater', 'negro'],
+            calzado: 'botas',
             foto: '/desfile/sweater-negro-pose.webp',
             pose: '/desfile/sweater-negro-pose.mp4',
             entra: '/desfile/sweater-negro-entra.mp4',
@@ -53,6 +56,7 @@ export const DESFILE = {
         {
             nombre: 'Campera Negra',
             buscar: ['campera', 'negra'],
+            calzado: 'botas',
             foto: '/desfile/campera-negra-pose.webp',
             pose: '/desfile/campera-negra-pose.mp4',
             entra: '/desfile/campera-negra-entra.mp4',
@@ -61,6 +65,7 @@ export const DESFILE = {
         {
             nombre: 'Gamulán Chocolate',
             buscar: ['gamulan', 'chocolate'],
+            calzado: 'botas',
             foto: '/desfile/gamulan-chocolate-pose.webp',
             pose: '/desfile/gamulan-chocolate-pose.mp4',
             entra: '/desfile/gamulan-chocolate-entra.mp4',
@@ -69,6 +74,7 @@ export const DESFILE = {
         {
             nombre: 'Body Blanco',
             buscar: ['body', 'blanco'],
+            calzado: 'tacos',
             foto: '/desfile/body-blanco-pose.webp',
             pose: '/desfile/body-blanco-pose.mp4',
             entra: '/desfile/body-blanco-entra.mp4',
@@ -77,6 +83,7 @@ export const DESFILE = {
         {
             nombre: 'Jean Chupín',
             buscar: ['jean', 'chupin'],
+            calzado: 'zapatillas',
             foto: '/desfile/jean-chupin-pose.webp',
             pose: '/desfile/jean-chupin-pose.mp4',
             entra: '/desfile/jean-chupin-entra.mp4',
@@ -85,6 +92,7 @@ export const DESFILE = {
         {
             nombre: 'Jean Oxford',
             buscar: ['jean', 'oxford'],
+            calzado: 'tacos',
             foto: '/desfile/jean-oxford-pose.webp',
             pose: '/desfile/jean-oxford-pose.mp4',
             entra: '/desfile/jean-oxford-entra.mp4',
@@ -93,6 +101,7 @@ export const DESFILE = {
         {
             nombre: 'Musculosa Chocolate',
             buscar: ['musculosa', 'choco'],
+            calzado: 'tacos',
             foto: '/desfile/musculosa-choco-pose.webp',
             pose: '/desfile/musculosa-choco-pose.mp4',
             entra: '/desfile/musculosa-choco-entra.mp4',
@@ -101,6 +110,7 @@ export const DESFILE = {
         {
             nombre: 'Remera Chocolate',
             buscar: ['remera', 'choco'],
+            calzado: 'sandalias',
             foto: '/desfile/remera-choco-pose.webp',
             pose: '/desfile/remera-choco-pose.mp4',
             entra: '/desfile/remera-choco-entra.mp4',
@@ -109,6 +119,7 @@ export const DESFILE = {
         {
             nombre: 'Short Negro',
             buscar: ['short', 'negro'],
+            calzado: 'tacos',
             foto: '/desfile/short-negro-pose.webp',
             pose: '/desfile/short-negro-pose.mp4',
             entra: '/desfile/short-negro-entra.mp4',
@@ -117,6 +128,7 @@ export const DESFILE = {
         {
             nombre: 'Short Rústico',
             buscar: ['short', 'rustico'],
+            calzado: 'zapatillas',
             foto: '/desfile/short-rustico-pose.webp',
             pose: '/desfile/short-rustico-pose.mp4',
             entra: '/desfile/short-rustico-entra.mp4',
@@ -125,6 +137,7 @@ export const DESFILE = {
         {
             nombre: 'Sweater Gris',
             buscar: ['sweater', 'gris'],
+            calzado: 'botas',
             foto: '/desfile/sweater-gris-pose.webp',
             pose: '/desfile/sweater-gris-pose.mp4',
             entra: '/desfile/sweater-gris-entra.mp4',
@@ -133,6 +146,7 @@ export const DESFILE = {
         {
             nombre: 'Top Camel',
             buscar: ['top', 'camel'],
+            calzado: 'tacos',
             foto: '/desfile/top-camel-pose.webp',
             pose: '/desfile/top-camel-pose.mp4',
             entra: '/desfile/top-camel-entra.mp4',

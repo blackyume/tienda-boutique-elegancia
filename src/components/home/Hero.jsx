@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
 import { armarSlides, DESFILE } from '../../utils/portadas';
+import { crearAudioDesfile } from '../../utils/audioDesfile';
 import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
 
@@ -34,6 +35,8 @@ export const Hero = () => {
     const layerRef = useRef(null);
     const contentRef = useRef(null);
     const siguienteLookRef = useRef(null);
+    const audioRef = useRef(null);
+    const [sonidoActivo, setSonidoActivo] = useState(false);
     const [effectsReady, setEffectsReady] = useState(false);
     const [estadoDesfile, setEstadoDesfile] = useState(() => ({
         clave: 'sale-0',
@@ -44,6 +47,47 @@ export const Hero = () => {
         paso: 0,
     }));
     const alCambiarDesfile = useCallback((estado) => setEstadoDesfile(estado), []);
+
+    useEffect(() => () => {
+        audioRef.current?.destruir();
+        audioRef.current = null;
+    }, []);
+
+    useEffect(() => {
+        if (!sonidoActivo) return undefined;
+        audioRef.current?.sincronizarTramo(estadoDesfile?.fase, estadoDesfile?.modelo?.calzado);
+        return undefined;
+    }, [sonidoActivo, estadoDesfile?.paso, estadoDesfile?.fase, estadoDesfile?.modelo?.calzado]);
+
+    useEffect(() => {
+        if (!sonidoActivo) return undefined;
+        const silenciar = () => {
+            audioRef.current?.desactivar();
+            setSonidoActivo(false);
+        };
+        const alVisibilidad = () => {
+            if (document.hidden) silenciar();
+        };
+        const alScroll = () => {
+            if (window.scrollY > window.innerHeight * 0.85) silenciar();
+        };
+        document.addEventListener('visibilitychange', alVisibilidad);
+        window.addEventListener('scroll', alScroll, { passive: true });
+        return () => {
+            document.removeEventListener('visibilitychange', alVisibilidad);
+            window.removeEventListener('scroll', alScroll);
+        };
+    }, [sonidoActivo]);
+
+    const alternarSonido = () => {
+        if (!audioRef.current) audioRef.current = crearAudioDesfile();
+        if (sonidoActivo) {
+            audioRef.current.desactivar();
+            setSonidoActivo(false);
+        } else if (audioRef.current.activar(estadoDesfile?.fase, estadoDesfile?.modelo?.calzado)) {
+            setSonidoActivo(true);
+        }
+    };
 
     const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
     const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
@@ -296,6 +340,23 @@ export const Hero = () => {
                             />
                         </div>
                     </div>
+                )}
+
+                {desfile && (
+                    <button
+                        type="button"
+                        onClick={alternarSonido}
+                        aria-pressed={sonidoActivo}
+                        aria-label={sonidoActivo ? 'Silenciar ambiente y efectos del desfile' : 'Activar música sutil y efectos del desfile'}
+                        className={`hidden lg:inline-flex items-center gap-2 mt-5 px-3.5 py-2 border backdrop-blur-md font-cinzel text-[10px] uppercase tracking-[0.26em] transition-colors duration-300 ${
+                            sonidoActivo
+                                ? 'border-cielo-gold/60 bg-[#11100D]/85 text-[#F3D985]'
+                                : 'border-cielo-gold/25 bg-[#11100D]/65 text-noche-200/80 hover:text-cielo-gold hover:border-cielo-gold/50'
+                        }`}
+                    >
+                        {sonidoActivo ? <Volume2 className="w-3.5 h-3.5 text-cielo-gold" /> : <VolumeX className="w-3.5 h-3.5 text-cielo-gold/75" />}
+                        <span>{sonidoActivo ? 'Ambiente activo' : 'Sonido del desfile'}</span>
+                    </button>
                 )}
 
             </div>
