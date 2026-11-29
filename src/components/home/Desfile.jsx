@@ -5,41 +5,61 @@ import { DESFILE } from '../../utils/portadas';
 // puerta art déco del fondo se abre, la modelo sale caminando hasta su lugar,
 // la puerta se cierra; posa; la puerta se vuelve a abrir, ella entra y sale la
 // siguiente con otra prenda. Cada tramo es un video de Flow cuyo primer y
-// último cuadro coinciden con el del tramo vecino (la escena vacía o la pose),
-// así que se empalman sin corte.
+// último cuadro coinciden con el del tramo vecino (la escena vacía o la pose).
 //
-// Dos cuidados:
-//  1. Arranca en la POSE de la primera modelo, que es la misma foto del LCP:
-//     la primera pintura no espera a ningún video.
-//  2. El tramo siguiente se monta oculto mientras corre el actual, para que
-//     ya esté descargado cuando le toque.
+// Cuidados:
+//  1. La imagen base (LCP) es la puerta cerrada vacía; en cada carga de la
+//     tienda se baraja el orden para que salga una modelo distinta al azar.
+//  2. Se mantienen montados el tramo anterior (congelado en su último cuadro),
+//     el actual y el siguiente precargado: la misma key evita recrear el <video>
+//     y el actual hace un fundido rápido recién cuando empieza a reproducir.
 
 const PAUSA_FOTO_MS = 8000;
 
+const barajar = (lista) => {
+    const copia = [...lista];
+    for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+    }
+    return copia;
+};
+
 const armarTramos = (modelos) => modelos.flatMap((m, i) => [
-    { clave: `pose-${i}`, fase: 'pose', indice: i, modelo: m, video: m.pose, foto: m.foto },
-    { clave: `entra-${i}`, fase: 'entra', indice: i, modelo: m, video: m.entra },
-    { clave: `sale-${(i + 1) % modelos.length}`, fase: 'sale', indice: (i + 1) % modelos.length, modelo: modelos[(i + 1) % modelos.length], video: modelos[(i + 1) % modelos.length].sale },
+    { clave: `sale-${i}`, fase: 'sale', indice: i, modelo: m, video: m.sale, poster: DESFILE.escenaVacia },
+    { clave: `pose-${i}`, fase: 'pose', indice: i, modelo: m, video: m.pose, foto: m.foto, poster: m.foto },
+    { clave: `entra-${i}`, fase: 'entra', indice: i, modelo: m, video: m.entra, poster: m.foto },
 ]);
 
 const CLASE = 'absolute inset-0 h-full object-cover object-center portada-propia lg:left-auto lg:w-auto lg:max-w-none';
 
-const Tramo = ({ tramo, visible, alTerminar }) => {
+const Tramo = ({ tramo, rol, alTerminar }) => {
     const ref = useRef(null);
+    const [listo, setListo] = useState(!tramo.video);
+
     useEffect(() => {
-        if (!visible) return undefined;
         const v = ref.current;
-        if (tramo.video && v) {
-            v.currentTime = 0;
-            v.play?.().catch(() => alTerminar());
+        if (rol !== 'actual') {
+            if (rol === 'siguiente' && v) v.pause?.();
             return undefined;
         }
+        if (tramo.video && v) {
+            setListo(false);
+            v.currentTime = 0;
+            v.play?.().catch(() => alTerminar());
+            const respaldo = setTimeout(() => setListo(true), 180);
+            return () => clearTimeout(respaldo);
+        }
+        setListo(true);
         const id = setTimeout(alTerminar, PAUSA_FOTO_MS);
         return () => clearTimeout(id);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [visible]);
+    }, [rol]);
 
-    const estilo = { aspectRatio: '16 / 9', zIndex: visible ? 3 : 2, opacity: visible ? 1 : 0 };
+    const zIndex = rol === 'actual' ? 3 : rol === 'anterior' ? 2 : 1;
+    const opacity = rol === 'anterior' ? 1 : rol === 'actual' ? (listo ? 1 : 0) : 0;
+    const estilo = { aspectRatio: '16 / 9', zIndex, opacity };
+
     if (!tramo.video) {
         return <img src={tramo.foto} alt="" aria-hidden="true" className={CLASE} style={estilo} />;
     }
@@ -47,33 +67,36 @@ const Tramo = ({ tramo, visible, alTerminar }) => {
         <video
             ref={ref}
             src={tramo.video}
-            poster={tramo.foto}
+            poster={tramo.poster || tramo.foto}
             muted
             playsInline
             preload="auto"
             aria-hidden="true"
-            onEnded={alTerminar}
-            className={CLASE}
+            onPlaying={() => rol === 'actual' && setListo(true)}
+            onEnded={() => rol === 'actual' && alTerminar()}
+            className={`${CLASE} transition-opacity duration-200`}
             style={estilo}
         />
     );
 };
 
 export const Desfile = ({ alCambiar, siguienteRef }) => {
-    const tramos = useMemo(() => armarTramos(DESFILE.modelos), []);
+    const modelosOrdenados = useMemo(() => barajar(DESFILE.modelos), []);
+    const tramos = useMemo(() => armarTramos(modelosOrdenados), [modelosOrdenados]);
     const [paso, setPaso] = useState(0);
-    const actual = tramos[paso % tramos.length];
-    const siguiente = tramos[(paso + 1) % tramos.length];
+    const totalTramos = tramos.length;
+    const actual = tramos[paso % totalTramos];
+
     useEffect(() => {
         alCambiar?.({
             clave: actual.clave,
             fase: actual.fase,
             indice: actual.indice,
             modelo: actual.modelo,
-            total: DESFILE.modelos.length,
+            total: modelosOrdenados.length,
             paso,
         });
-    }, [actual.clave, actual.fase, actual.indice, actual.modelo, alCambiar, paso]);
+    }, [actual.clave, actual.fase, actual.indice, actual.modelo, alCambiar, modelosOrdenados.length, paso]);
 
     const avanzar = () => setPaso((p) => p + 1);
 
@@ -81,33 +104,41 @@ export const Desfile = ({ alCambiar, siguienteRef }) => {
     useEffect(() => {
         if (!siguienteRef) return undefined;
         siguienteRef.current = () => {
-            setPaso((p) => {
-                const bloque = Math.floor(p / 3);
-                const posEnBloque = p % 3;
-                // Si está en pose o entra, salta a la salida (apertura) del look siguiente.
-                return posEnBloque < 2 ? bloque * 3 + 2 : (bloque + 1) * 3 + 2;
-            });
+            setPaso((p) => (Math.floor(p / 3) + 1) * 3);
         };
         return () => { siguienteRef.current = null; };
     }, [siguienteRef]);
 
+    const ventana = [
+        ...(paso > 0 ? [{ idx: paso - 1, rol: 'anterior' }] : []),
+        { idx: paso, rol: 'actual' },
+        { idx: paso + 1, rol: 'siguiente' },
+    ];
+
     return (
         <>
-            {/* La foto de la primera pose queda siempre debajo: es el LCP y tapa
-                cualquier cuadro en negro mientras carga un video. */}
+            {/* La escena vacía con la puerta cerrada es el LCP base: el primer look
+                entra siempre saliendo desde adentro, sin nadie parado de entrada. */}
             <img
-                src={DESFILE.modelos[0].foto}
+                src={DESFILE.escenaVacia}
                 alt=""
                 aria-hidden="true"
                 fetchPriority="high"
                 className={CLASE}
                 style={{ aspectRatio: '16 / 9', zIndex: 1 }}
             />
-            <Tramo key={`${paso}-${actual.clave}`} tramo={actual} visible alTerminar={avanzar} />
-            {siguiente.clave !== actual.clave && (
-                <Tramo key={`${paso + 1}-${siguiente.clave}`} tramo={siguiente} visible={false} alTerminar={() => {}} />
-            )}
-            {actual.clave.startsWith('pose') && (
+            {ventana.map(({ idx, rol }) => {
+                const tramo = tramos[idx % totalTramos];
+                return (
+                    <Tramo
+                        key={`${idx}-${tramo.clave}`}
+                        tramo={tramo}
+                        rol={rol}
+                        alTerminar={avanzar}
+                    />
+                );
+            })}
+            {actual.fase === 'pose' && (
                 <span key={`luz-${paso}`} aria-hidden="true" className="portada-luz tras-puertas" style={{ zIndex: 4 }} />
             )}
         </>

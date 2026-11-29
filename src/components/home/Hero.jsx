@@ -36,10 +36,10 @@ export const Hero = () => {
     const siguienteLookRef = useRef(null);
     const [effectsReady, setEffectsReady] = useState(false);
     const [estadoDesfile, setEstadoDesfile] = useState(() => ({
-        clave: 'pose-0',
-        fase: 'pose',
+        clave: 'sale-0',
+        fase: 'sale',
         indice: 0,
-        modelo: DESFILE.modelos[0] || null,
+        modelo: null,
         total: DESFILE.modelos.length,
         paso: 0,
     }));
@@ -133,7 +133,7 @@ export const Hero = () => {
                     {esPortadaPropia ? (
                         <>
                             <link rel="preload" as="image" href={primera.telefono} media={MEDIA_TELEFONO} fetchPriority="high" />
-                            <link rel="preload" as="image" href={primera.escritorio} media={MEDIA_ESCRITORIO} fetchPriority="high" />
+                            <link rel="preload" as="image" href={desfile ? DESFILE.escenaVacia : primera.escritorio} media={MEDIA_ESCRITORIO} fetchPriority="high" />
                         </>
                     ) : (
                         <link rel="preload" as="image" href={primera.escritorio} fetchPriority="high" />

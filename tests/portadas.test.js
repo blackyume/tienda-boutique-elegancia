@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { armarSlides, rota, PORTADAS_PROPIAS } from '../src/utils/portadas';
+import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE } from '../src/utils/portadas';
 
 describe('armarSlides', () => {
     it('sin configuración devuelve las portadas propias', () => {
@@ -49,5 +49,19 @@ describe('armarSlides', () => {
         expect(rota([PORTADAS_PROPIAS[0], PORTADAS_PROPIAS[0]])).toBe(true);
         expect(rota([PORTADAS_PROPIAS[0]])).toBe(false);
         expect(rota(undefined)).toBe(false);
+    });
+});
+
+describe('DESFILE', () => {
+    it('incluye escena vacía y las 14 prendas con sus cuatro recursos', () => {
+        expect(DESFILE.escenaVacia).toBe('/desfile/escena-vacia.webp');
+        expect(DESFILE.modelos).toHaveLength(14);
+        for (const m of DESFILE.modelos) {
+            expect(m.nombre).toBeTruthy();
+            expect(m.foto).toMatch(/^\/(desfile\/|portada-)/);
+            expect(m.pose).toMatch(/^\/desfile\/.+\.mp4$/);
+            expect(m.entra).toMatch(/^\/desfile\/.+\.mp4$/);
+            expect(m.sale).toMatch(/^\/desfile\/.+\.mp4$/);
+        }
     });
 });

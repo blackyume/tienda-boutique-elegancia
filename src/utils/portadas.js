@@ -24,6 +24,7 @@ export const PORTADAS_PROPIAS = [
 // video en el lugar), el video en que entra por la puerta y en el que sale.
 // Los cuadros de los extremos coinciden: escena vacía o la pose.
 export const DESFILE = {
+    escenaVacia: '/desfile/escena-vacia.webp',
     modelos: [
         {
             nombre: 'Gamulán Crema',
