@@ -85,7 +85,7 @@ export const Hero = () => {
     // Los textos viejos que quedaron guardados en el CMS se muestran con la
     // forma nueva; lo que el dueño edite después manda igual.
     const LEGADO = { 'DE LA ELEGANCIA': 'de la Elegancia', 'EXPLORAR SHOP': 'Ver la tienda' };
-    const TAGLINE_NUEVO = 'El arte de dejar huella. Siluetas atemporales, curadas con criterio de atelier para mujeres que eligen distinguirse sin esfuerzo.';
+    const TAGLINE_NUEVO = 'Lujo en cada detalle. Edición seleccionada de piezas femeninas pensadas para elevar tu presencia de la mañana a la noche.';
     const LEGADO_TAGLINE = {
         'Elegancia que habla por vos. Prendas elegidas una a una para la mujer que se viste con intención.': TAGLINE_NUEVO,
     };
