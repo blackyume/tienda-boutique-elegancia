@@ -134,7 +134,7 @@ const AppContent = () => {
       {/* Elegancia IA Chat Widget */}
       <ShopAssistantWrapper />
       {/* Asistente Lau flotante — solo para el admin */}
-      <AdminLauFab />
+      {ADMIN_LAU_FAB_ENABLED && <AdminLauFab />}
       <div className={`flex-grow ${location.pathname !== '/' && location.pathname !== '/shop' && !location.pathname.startsWith('/admin') ? 'pt-28' : ''}`}>
         <Suspense fallback={<CargandoRuta />}>
           <div key={location.pathname} className="animate-pagina-entra">
@@ -182,6 +182,9 @@ const FooterWrapper = () => {
 // El chat del cliente "Elegancia IA" queda OCULTO a pedido del dueño hasta
 // terminar de configurar la IA. Para reactivarlo: poné SHOP_ASSISTANT_ENABLED = true.
 const SHOP_ASSISTANT_ENABLED = false;
+// El botón flotante dorado de Lau en la tienda queda OCULTO a pedido del dueño
+// (Lau sigue disponible dentro de /admin). Para reactivarlo: true.
+const ADMIN_LAU_FAB_ENABLED = false;
 const ShopAssistantWrapper = () => {
   const location = useLocation();
   if (!SHOP_ASSISTANT_ENABLED) return null;
