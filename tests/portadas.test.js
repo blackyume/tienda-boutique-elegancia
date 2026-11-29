@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE } from '../src/utils/portadas';
+import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada } from '../src/utils/portadas';
 import { crearAudioDesfile } from '../src/utils/audioDesfile';
 
 describe('armarSlides', () => {
@@ -73,5 +73,23 @@ describe('DESFILE', () => {
         expect(() => audio.sincronizarTramo('sale', 'tacos')).not.toThrow();
         expect(() => audio.desactivar()).not.toThrow();
         expect(() => audio.destruir()).not.toThrow();
+    });
+});
+
+describe('TAGLINES_PORTADA', () => {
+    it('tiene 10 frases editoriales válidas con titular y bajada', () => {
+        expect(TAGLINES_PORTADA).toHaveLength(10);
+        for (const t of TAGLINES_PORTADA) {
+            const partes = t.match(/^(.+?[.!?])\s+(\S.*)$/s);
+            expect(partes).not.toBeNull();
+        }
+    });
+
+    it('rota frases aleatorias, ignora el texto legado y respeta textos propios del CMS', () => {
+        const elegida0 = elegirTaglinePortada({}, () => 0);
+        const elegidaUlt = elegirTaglinePortada({ hero: { tagline: TAGLINE_LEGADO } }, () => 0.99);
+        expect(elegida0).toBe(TAGLINES_PORTADA[0]);
+        expect(elegidaUlt).toBe(TAGLINES_PORTADA[TAGLINES_PORTADA.length - 1]);
+        expect(elegirTaglinePortada({ hero: { tagline: 'Frase propia. Con estilo.' } })).toBe('Frase propia. Con estilo.');
     });
 });

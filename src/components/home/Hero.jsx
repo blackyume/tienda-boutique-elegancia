@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowRight, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
-import { armarSlides, DESFILE } from '../../utils/portadas';
+import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada } from '../../utils/portadas';
 import { crearAudioDesfile } from '../../utils/audioDesfile';
 import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
@@ -37,6 +37,7 @@ export const Hero = () => {
     const siguienteLookRef = useRef(null);
     const audioRef = useRef(null);
     const [sonidoActivo, setSonidoActivo] = useState(false);
+    const [fraseAleatoria] = useState(() => elegirTaglinePortada());
     const [effectsReady, setEffectsReady] = useState(false);
     const [estadoDesfile, setEstadoDesfile] = useState(() => ({
         clave: 'sale-0',
@@ -129,15 +130,11 @@ export const Hero = () => {
     // Los textos viejos que quedaron guardados en el CMS se muestran con la
     // forma nueva; lo que el dueño edite después manda igual.
     const LEGADO = { 'DE LA ELEGANCIA': 'de la Elegancia', 'EXPLORAR SHOP': 'Ver la tienda' };
-    const TAGLINE_NUEVO = 'Lujo en cada detalle. Edición seleccionada de piezas femeninas pensadas para elevar tu presencia de la mañana a la noche.';
-    const LEGADO_TAGLINE = {
-        'Elegancia que habla por vos. Prendas elegidas una a una para la mujer que se viste con intención.': TAGLINE_NUEVO,
-    };
     const subtitle = LEGADO[siteConfig?.hero?.subtitle] || siteConfig?.hero?.subtitle || 'de la Elegancia';
-    // El eslogan de la marca. Habla de la clienta y de cómo se elige acá, sin
-    // repetir el titular de la sección La Boutique, que ya cuenta el detalle.
-    const taglineGuardado = siteConfig?.hero?.tagline || siteConfig?.hero?.description || '';
-    const tagline = LEGADO_TAGLINE[taglineGuardado] || taglineGuardado || TAGLINE_NUEVO;
+    // El eslogan de la marca rota entre los editoriales de portada en cada visita,
+    // salvo que el dueño cargue una frase propia nueva desde el CMS.
+    const taglineGuardado = String(siteConfig?.hero?.tagline || siteConfig?.hero?.description || '').trim();
+    const tagline = (taglineGuardado && taglineGuardado !== TAGLINE_LEGADO) ? taglineGuardado : fraseAleatoria;
     const [, lema, resto] = tagline.match(/^(.+?[.!?])\s+(\S.*)$/s) || [];
 
     // Las portadas propias vienen en WebP y en una versión de teléfono: son el

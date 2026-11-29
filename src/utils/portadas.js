@@ -185,3 +185,49 @@ export const armarSlides = (siteConfig) => {
 
 // El carrusel sólo tiene sentido con más de una foto.
 export const rota = (slides) => Array.isArray(slides) && slides.length > 1;
+
+// Frases editoriales de portada: titular corto + bajada. Se rota al azar en
+// cada visita/recarga (sin repetir la inmediata anterior) salvo que el CMS
+// tenga cargada una frase personalizada nueva.
+export const TAGLINE_LEGADO = 'Elegancia que habla por vos. Prendas elegidas una a una para la mujer que se viste con intención.';
+
+export const TAGLINES_PORTADA = [
+    'Lujo en cada detalle. Edición seleccionada de piezas femeninas pensadas para elevar tu presencia de la mañana a la noche.',
+    'El arte de dejar huella. Siluetas atemporales, curadas con criterio de atelier para mujeres que eligen distinguirse sin esfuerzo.',
+    'Sofisticación sin reglas. Diseño femenino de líneas impecables y caída perfecta, elegido pieza por pieza.',
+    'Tu firma personal. Moda femenina de autor y siluetas que trascienden temporadas.',
+    'Presencia que se siente. Prendas de corte impecable para mujeres que convierten lo cotidiano en pasarela.',
+    'Belleza en movimiento. Texturas nobles y caída perfecta seleccionadas para acompañar cada paso.',
+    'Distinción natural. Piezas exclusivas pensadas para realzar tu estilo propio en cada ocasión.',
+    'Elegancia atemporal. Una curaduría íntima de moda femenina donde cada prenda cuenta una historia.',
+    'Actitud de atelier. Cortes definidos y detalles en oro para vestir con carácter y sutileza.',
+    'Tu momento, tu estilo. Ediciones limitadas creadas para brillar con luz propia del día a la noche.',
+];
+
+const CLAVE_TAGLINE_SESION = 'lbde_tagline_idx';
+
+export const elegirTaglinePortada = (siteConfig, azar = Math.random) => {
+    const guardado = String(siteConfig?.hero?.tagline || siteConfig?.hero?.description || '').trim();
+    if (guardado && guardado !== TAGLINE_LEGADO) return guardado;
+
+    const total = TAGLINES_PORTADA.length;
+    let previo = -1;
+    try {
+        const crudo = window.sessionStorage?.getItem(CLAVE_TAGLINE_SESION);
+        if (crudo !== null && crudo !== '') previo = Number(crudo);
+    } catch {
+        // Sin acceso a sessionStorage (modo privado o tests)
+    }
+
+    let indice = Math.floor(azar() * total) % total;
+    if (total > 1 && indice === previo) {
+        indice = (indice + 1) % total;
+    }
+
+    try {
+        window.sessionStorage?.setItem(CLAVE_TAGLINE_SESION, String(indice));
+    } catch {
+        // Sin acceso a sessionStorage
+    }
+    return TAGLINES_PORTADA[indice];
+};
