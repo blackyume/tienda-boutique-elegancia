@@ -5,7 +5,6 @@ import { ArrowRight, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
 import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada } from '../../utils/portadas';
-import { crearAudioDesfile } from '../../utils/audioDesfile';
 import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
 
@@ -35,7 +34,6 @@ export const Hero = () => {
     const layerRef = useRef(null);
     const contentRef = useRef(null);
     const siguienteLookRef = useRef(null);
-    const audioRef = useRef(null);
     const [sonidoActivo, setSonidoActivo] = useState(false);
     const [fraseAleatoria] = useState(() => elegirTaglinePortada());
     const [effectsReady, setEffectsReady] = useState(false);
@@ -49,23 +47,9 @@ export const Hero = () => {
     }));
     const alCambiarDesfile = useCallback((estado) => setEstadoDesfile(estado), []);
 
-    useEffect(() => () => {
-        audioRef.current?.destruir();
-        audioRef.current = null;
-    }, []);
-
     useEffect(() => {
         if (!sonidoActivo) return undefined;
-        audioRef.current?.sincronizarTramo(estadoDesfile?.fase, estadoDesfile?.modelo?.calzado);
-        return undefined;
-    }, [sonidoActivo, estadoDesfile?.paso, estadoDesfile?.fase, estadoDesfile?.modelo?.calzado]);
-
-    useEffect(() => {
-        if (!sonidoActivo) return undefined;
-        const silenciar = () => {
-            audioRef.current?.desactivar();
-            setSonidoActivo(false);
-        };
+        const silenciar = () => setSonidoActivo(false);
         const alVisibilidad = () => {
             if (document.hidden) silenciar();
         };
@@ -80,15 +64,7 @@ export const Hero = () => {
         };
     }, [sonidoActivo]);
 
-    const alternarSonido = () => {
-        if (!audioRef.current) audioRef.current = crearAudioDesfile();
-        if (sonidoActivo) {
-            audioRef.current.desactivar();
-            setSonidoActivo(false);
-        } else if (audioRef.current.activar(estadoDesfile?.fase, estadoDesfile?.modelo?.calzado)) {
-            setSonidoActivo(true);
-        }
-    };
+    const alternarSonido = () => setSonidoActivo((s) => !s);
 
     const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
     const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
@@ -184,7 +160,7 @@ export const Hero = () => {
                 En escritorio sigue a pantalla completa con el texto a la izquierda. */}
             <div ref={layerRef} className="relative h-[78svh] lg:h-auto lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[7.5rem] z-0 will-change-transform sin-textura">
                 {desfile
-                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} />
+                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} conAudio={sonidoActivo} />
                     : <CapaPortadas visibles={visibles} activa={activa} fase={fase} vueltas={vueltas} propias={esPortadaPropia} />}
                 <div className="lg:hidden absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#11100D] pointer-events-none" />
             </div>

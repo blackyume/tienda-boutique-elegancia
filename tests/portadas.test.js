@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada } from '../src/utils/portadas';
-import { crearAudioDesfile } from '../src/utils/audioDesfile';
 
 describe('armarSlides', () => {
     it('sin configuración devuelve las portadas propias', () => {
@@ -65,14 +64,6 @@ describe('DESFILE', () => {
             expect(m.entra).toMatch(/^\/desfile\/.+\.mp4$/);
             expect(m.sale).toMatch(/^\/desfile\/.+\.mp4$/);
         }
-    });
-
-    it('el sintetizador de audio arranca apagado y no falla sin AudioContext', () => {
-        const audio = crearAudioDesfile();
-        expect(audio.estaActivo()).toBe(false);
-        expect(() => audio.sincronizarTramo('sale', 'tacos')).not.toThrow();
-        expect(() => audio.desactivar()).not.toThrow();
-        expect(() => audio.destruir()).not.toThrow();
     });
 });
 
