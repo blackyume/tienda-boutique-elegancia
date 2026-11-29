@@ -1,18 +1,49 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ChevronRight } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
 import { armarSlides, DESFILE } from '../../utils/portadas';
 import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
 
+const normalizarTexto = (s = '') => s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+const buscarProductoDeLook = (products, modelo) => {
+    if (!Array.isArray(products) || !modelo) return null;
+    const nombreNorm = normalizarTexto(modelo.nombre || '');
+    const exacto = products.find((p) => normalizarTexto(p?.name || '') === nombreNorm);
+    if (exacto) return exacto;
+    const claves = (modelo.buscar || []).map(normalizarTexto).filter(Boolean);
+    if (!claves.length) return null;
+    return products.find((p) => {
+        const txt = normalizarTexto(`${p?.name || ''} ${p?.category || ''}`);
+        return claves.every((c) => txt.includes(c));
+    }) || products.find((p) => {
+        const txt = normalizarTexto(p?.name || '');
+        return claves.some((c) => txt.includes(c));
+    }) || null;
+};
+
 export const Hero = () => {
-    const { siteConfig } = useStore();
+    const { siteConfig, products } = useStore();
     const layerRef = useRef(null);
     const contentRef = useRef(null);
+    const siguienteLookRef = useRef(null);
     const [effectsReady, setEffectsReady] = useState(false);
+    const [estadoDesfile, setEstadoDesfile] = useState(() => ({
+        clave: 'pose-0',
+        fase: 'pose',
+        indice: 0,
+        modelo: DESFILE.modelos[0] || null,
+        total: DESFILE.modelos.length,
+        paso: 0,
+    }));
+    const alCambiarDesfile = useCallback((estado) => setEstadoDesfile(estado), []);
 
     const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
     const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
@@ -83,6 +114,14 @@ export const Hero = () => {
     const esPortadaPropia = heroImage === PORTADA_PROPIA;
     // En escritorio, con movimiento permitido, la portada es el desfile por la puerta.
     const desfile = esPortadaPropia && puedeVideo && DESFILE.modelos.length > 0;
+    const productoActivo = useMemo(
+        () => buscarProductoDeLook(products, estadoDesfile?.modelo),
+        [products, estadoDesfile?.modelo]
+    );
+    const mostrarFichaLook = desfile && estadoDesfile?.modelo && estadoDesfile.fase !== 'entra';
+    const enlaceLook = productoActivo?.id ? `/product/${productoActivo.id}` : '/shop';
+    const numeroLook = String((estadoDesfile?.indice ?? 0) + 1).padStart(2, '0');
+    const totalLooks = String(estadoDesfile?.total || DESFILE.modelos.length).padStart(2, '0');
     const primera = slides[0];
     const MEDIA_TELEFONO = '(max-width: 1023px)';
     const MEDIA_ESCRITORIO = '(min-width: 1024px)';
@@ -109,7 +148,7 @@ export const Hero = () => {
                 En escritorio sigue a pantalla completa con el texto a la izquierda. */}
             <div ref={layerRef} className="relative h-[78svh] lg:h-auto lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[7.5rem] z-0 will-change-transform sin-textura">
                 {desfile
-                    ? <Desfile />
+                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} />
                     : <CapaPortadas visibles={visibles} activa={activa} fase={fase} vueltas={vueltas} propias={esPortadaPropia} />}
                 <div className="lg:hidden absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#11100D] pointer-events-none" />
             </div>
@@ -207,6 +246,55 @@ export const Hero = () => {
                 </div>
 
             </div>
+
+            {/* Ficha editorial viva sincronizada con la prenda actual del desfile */}
+            {desfile && estadoDesfile?.modelo && (
+                <div
+                    className={`hidden lg:flex flex-col gap-2.5 absolute bottom-10 left-[5.5vw] z-20 max-w-xs transition-all duration-700 ease-out ${
+                        mostrarFichaLook ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
+                    }`}
+                >
+                    <div className="flex items-center gap-3">
+                        <span className="font-cinzel text-[10px] uppercase tracking-[0.38em] text-cielo-gold/90">
+                            LOOK {numeroLook} · {totalLooks}
+                        </span>
+                        <span className="h-px w-6 bg-cielo-gold/40" aria-hidden="true" />
+                        <button
+                            type="button"
+                            onClick={() => siguienteLookRef.current?.()}
+                            className="group inline-flex items-center gap-1 font-cinzel text-[9px] uppercase tracking-[0.28em] text-noche-300/80 hover:text-cielo-gold transition-colors"
+                            aria-label="Pasar al siguiente look del desfile"
+                        >
+                            <span>Siguiente</span>
+                            <ChevronRight className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </button>
+                    </div>
+
+                    <div className="flex items-baseline gap-4">
+                        <span className="font-serif text-lg tracking-wide text-noche-100">
+                            {estadoDesfile.modelo.nombre}
+                        </span>
+                        <Link
+                            to={enlaceLook}
+                            className="group inline-flex items-center gap-1.5 font-cinzel text-[10px] uppercase tracking-[0.26em] text-cielo-gold/90 border-b border-cielo-gold/40 pb-0.5 transition-colors hover:text-[#F3D985] hover:border-[#F3D985]"
+                        >
+                            <span>Ver prenda</span>
+                            <ArrowRight className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        </Link>
+                    </div>
+
+                    <div className="w-44 h-px bg-cielo-gold/20 overflow-hidden" aria-hidden="true">
+                        <div
+                            key={`barra-${estadoDesfile.paso}`}
+                            className="h-full bg-gradient-to-r from-cielo-gold/60 via-cielo-gold to-[#F3D985]"
+                            style={{
+                                animation: estadoDesfile.fase === 'pose' ? 'portada-progreso 8s linear forwards' : 'none',
+                                width: estadoDesfile.fase === 'pose' ? '0%' : '100%',
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
 
             <div className="absolute bottom-10 right-8 z-10 hidden lg:flex flex-col items-center gap-3 opacity-40">
                 <span className="text-[9px] uppercase tracking-[0.4em] text-noche-300/85 [writing-mode:vertical-rl]">Scroll</span>

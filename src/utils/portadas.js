@@ -25,8 +25,61 @@ export const PORTADAS_PROPIAS = [
 // Los cuadros de los extremos coinciden: escena vacía o la pose.
 export const DESFILE = {
     modelos: [
-        { foto: '/portada-deco-1.webp', pose: '/desfile/gamulan-pose.mp4', entra: '/desfile/gamulan-entra.mp4', sale: '/desfile/gamulan-sale.mp4' },
-        { foto: '/desfile/chocolate-pose.webp', entra: '/desfile/chocolate-entra.mp4', sale: '/desfile/chocolate-sale.mp4' },
+        {
+            nombre: 'Gamulán Crema',
+            buscar: ['gamulan', 'crema', 'nude'],
+            foto: '/portada-deco-1.webp',
+            pose: '/desfile/gamulan-pose.mp4',
+            entra: '/desfile/gamulan-entra.mp4',
+            sale: '/desfile/gamulan-sale.mp4',
+        },
+        {
+            nombre: 'Campera Chocolate',
+            buscar: ['campera', 'chocolate'],
+            foto: '/desfile/chocolate-pose.webp',
+            entra: '/desfile/chocolate-entra.mp4',
+            sale: '/desfile/chocolate-sale.mp4',
+        },
+        {
+            nombre: 'Sweater Negro',
+            buscar: ['sweater', 'negro'],
+            foto: '/desfile/sweater-negro-pose.webp',
+            pose: '/desfile/sweater-negro-pose.mp4',
+            entra: '/desfile/sweater-negro-entra.mp4',
+            sale: '/desfile/sweater-negro-sale.mp4',
+        },
+        {
+            nombre: 'Campera Negra',
+            buscar: ['campera', 'negra'],
+            foto: '/desfile/campera-negra-pose.webp',
+            pose: '/desfile/campera-negra-pose.mp4',
+            entra: '/desfile/campera-negra-entra.mp4',
+            sale: '/desfile/campera-negra-sale.mp4',
+        },
+        {
+            nombre: 'Gamulán Chocolate',
+            buscar: ['gamulan', 'chocolate'],
+            foto: '/desfile/gamulan-chocolate-pose.webp',
+            pose: '/desfile/gamulan-chocolate-pose.mp4',
+            entra: '/desfile/gamulan-chocolate-entra.mp4',
+            sale: '/desfile/gamulan-chocolate-sale.mp4',
+        },
+        {
+            nombre: 'Body Blanco',
+            buscar: ['body', 'blanco'],
+            foto: '/desfile/body-blanco-pose.webp',
+            pose: '/desfile/body-blanco-pose.mp4',
+            entra: '/desfile/body-blanco-entra.mp4',
+            sale: '/desfile/body-blanco-sale.mp4',
+        },
+        {
+            nombre: 'Jean Chupín',
+            buscar: ['jean', 'chupin'],
+            foto: '/desfile/jean-chupin-pose.webp',
+            pose: '/desfile/jean-chupin-pose.mp4',
+            entra: '/desfile/jean-chupin-entra.mp4',
+            sale: '/desfile/jean-chupin-sale.mp4',
+        },
     ],
 };
 

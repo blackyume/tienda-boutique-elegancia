@@ -17,9 +17,9 @@ import { DESFILE } from '../../utils/portadas';
 const PAUSA_FOTO_MS = 8000;
 
 const armarTramos = (modelos) => modelos.flatMap((m, i) => [
-    { clave: `pose-${i}`, video: m.pose, foto: m.foto },
-    { clave: `entra-${i}`, video: m.entra },
-    { clave: `sale-${(i + 1) % modelos.length}`, video: modelos[(i + 1) % modelos.length].sale },
+    { clave: `pose-${i}`, fase: 'pose', indice: i, modelo: m, video: m.pose, foto: m.foto },
+    { clave: `entra-${i}`, fase: 'entra', indice: i, modelo: m, video: m.entra },
+    { clave: `sale-${(i + 1) % modelos.length}`, fase: 'sale', indice: (i + 1) % modelos.length, modelo: modelos[(i + 1) % modelos.length], video: modelos[(i + 1) % modelos.length].sale },
 ]);
 
 const CLASE = 'absolute inset-0 h-full object-cover object-center portada-propia lg:left-auto lg:w-auto lg:max-w-none';
@@ -59,14 +59,37 @@ const Tramo = ({ tramo, visible, alTerminar }) => {
     );
 };
 
-export const Desfile = ({ alCambiar }) => {
+export const Desfile = ({ alCambiar, siguienteRef }) => {
     const tramos = useMemo(() => armarTramos(DESFILE.modelos), []);
     const [paso, setPaso] = useState(0);
     const actual = tramos[paso % tramos.length];
     const siguiente = tramos[(paso + 1) % tramos.length];
-    useEffect(() => { alCambiar?.(actual.clave); }, [actual.clave, alCambiar]);
+    useEffect(() => {
+        alCambiar?.({
+            clave: actual.clave,
+            fase: actual.fase,
+            indice: actual.indice,
+            modelo: actual.modelo,
+            total: DESFILE.modelos.length,
+            paso,
+        });
+    }, [actual.clave, actual.fase, actual.indice, actual.modelo, alCambiar, paso]);
 
     const avanzar = () => setPaso((p) => p + 1);
+
+    // Permite pasar directo a la apertura de puerta del siguiente look.
+    useEffect(() => {
+        if (!siguienteRef) return undefined;
+        siguienteRef.current = () => {
+            setPaso((p) => {
+                const bloque = Math.floor(p / 3);
+                const posEnBloque = p % 3;
+                // Si está en pose o entra, salta a la salida (apertura) del look siguiente.
+                return posEnBloque < 2 ? bloque * 3 + 2 : (bloque + 1) * 3 + 2;
+            });
+        };
+        return () => { siguienteRef.current = null; };
+    }, [siguienteRef]);
 
     return (
         <>
