@@ -77,8 +77,8 @@ export const DESFILE = {
             calzado: 'tacos',
             foto: '/desfile/body-blanco-pose-v3.webp',
             pose: '/desfile/body-blanco-pose-v3.mp4',
-            entra: '/desfile/body-blanco-entra-v3.mp4',
-            sale: '/desfile/body-blanco-sale-v3.mp4',
+            entra: '/desfile/body-blanco-entra-v4.mp4',
+            sale: '/desfile/body-blanco-sale-v4.mp4',
         },
         {
             nombre: 'Jean Chupín',
