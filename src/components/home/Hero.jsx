@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
 import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada } from '../../utils/portadas';
+import { activarMusicaDesfile, actualizarMusicaDesfile, desactivarMusicaDesfile } from '../../utils/musicaDesfile';
 import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
 
@@ -48,7 +49,10 @@ export const Hero = () => {
     const alCambiarDesfile = useCallback((estado) => setEstadoDesfile(estado), []);
 
     useEffect(() => {
-        if (!sonidoActivo) return undefined;
+        if (!sonidoActivo) {
+            desactivarMusicaDesfile();
+            return undefined;
+        }
         const silenciar = () => setSonidoActivo(false);
         const alVisibilidad = () => {
             if (document.hidden) silenciar();
@@ -64,7 +68,23 @@ export const Hero = () => {
         };
     }, [sonidoActivo]);
 
-    const alternarSonido = () => setSonidoActivo((s) => !s);
+    useEffect(() => {
+        if (!sonidoActivo) return;
+        actualizarMusicaDesfile(estadoDesfile?.modelo?.ambiente || 'lounge', estadoDesfile?.fase || 'sale');
+    }, [sonidoActivo, estadoDesfile?.modelo?.ambiente, estadoDesfile?.fase]);
+
+    useEffect(() => () => desactivarMusicaDesfile(), []);
+
+    const alternarSonido = () => {
+        setSonidoActivo((activo) => {
+            if (!activo) {
+                activarMusicaDesfile(estadoDesfile?.modelo?.ambiente || 'lounge', estadoDesfile?.fase || 'sale');
+                return true;
+            }
+            desactivarMusicaDesfile();
+            return false;
+        });
+    };
 
     const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
     const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
@@ -160,7 +180,7 @@ export const Hero = () => {
                 En escritorio sigue a pantalla completa con el texto a la izquierda. */}
             <div ref={layerRef} className="relative h-[78svh] lg:h-auto lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[7.5rem] z-0 will-change-transform sin-textura">
                 {desfile
-                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} conAudio={sonidoActivo} />
+                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} />
                     : <CapaPortadas visibles={visibles} activa={activa} fase={fase} vueltas={vueltas} propias={esPortadaPropia} />}
                 <div className="lg:hidden absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#11100D] pointer-events-none" />
             </div>
@@ -292,7 +312,7 @@ export const Hero = () => {
                         type="button"
                         onClick={alternarSonido}
                         aria-pressed={sonidoActivo}
-                        aria-label={sonidoActivo ? 'Silenciar ambiente y efectos del desfile' : 'Activar música sutil y efectos del desfile'}
+                        aria-label={sonidoActivo ? 'Silenciar música del desfile' : 'Activar música continua del desfile'}
                         className={`hidden lg:inline-flex items-center gap-2 mt-5 px-3.5 py-2 border backdrop-blur-md font-cinzel text-[10px] uppercase tracking-[0.26em] transition-colors duration-300 ${
                             sonidoActivo
                                 ? 'border-cielo-gold/60 bg-[#11100D]/85 text-[#F3D985]'
@@ -300,7 +320,7 @@ export const Hero = () => {
                         }`}
                     >
                         {sonidoActivo ? <Volume2 className="w-3.5 h-3.5 text-cielo-gold" /> : <VolumeX className="w-3.5 h-3.5 text-cielo-gold/75" />}
-                        <span>{sonidoActivo ? 'Ambiente activo' : 'Sonido del desfile'}</span>
+                        <span>{sonidoActivo ? 'Música activa' : 'Música del desfile'}</span>
                     </button>
                 )}
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada } from '../src/utils/portadas';
+import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, MUSICA_DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada } from '../src/utils/portadas';
 
 describe('armarSlides', () => {
     it('sin configuración devuelve las portadas propias', () => {
@@ -53,12 +53,14 @@ describe('armarSlides', () => {
 });
 
 describe('DESFILE', () => {
-    it('incluye escena vacía y las 14 prendas con sus cuatro recursos y calzado', () => {
+    it('incluye escena vacía y las 14 prendas con sus cuatro recursos, calzado y ambiente musical', () => {
         expect(DESFILE.escenaVacia).toBe('/desfile/escena-vacia.webp');
         expect(DESFILE.modelos).toHaveLength(14);
+        expect(Object.keys(MUSICA_DESFILE)).toEqual(['pasarela', 'lounge']);
         for (const m of DESFILE.modelos) {
             expect(m.nombre).toBeTruthy();
             expect(['tacos', 'botas', 'zapatillas', 'sandalias']).toContain(m.calzado);
+            expect(['pasarela', 'lounge']).toContain(m.ambiente);
             expect(m.foto).toMatch(/^\/(desfile\/|portada-)/);
             expect(m.pose).toMatch(/^\/desfile\/.+\.mp4$/);
             expect(m.entra).toMatch(/^\/desfile\/.+\.mp4$/);

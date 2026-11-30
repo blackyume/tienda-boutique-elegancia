@@ -33,16 +33,9 @@ const armarTramos = (modelos) => modelos.flatMap((m, i) => [
 
 const CLASE = 'absolute inset-0 h-full object-cover object-center portada-propia lg:left-auto lg:w-auto lg:max-w-none';
 
-const Tramo = ({ tramo, rol, conAudio, alTerminar }) => {
+const Tramo = ({ tramo, rol, alTerminar }) => {
     const ref = useRef(null);
     const [listo, setListo] = useState(!tramo.video);
-
-    useEffect(() => {
-        const v = ref.current;
-        if (!v) return;
-        v.muted = !conAudio || rol !== 'actual';
-        v.volume = 0.65;
-    }, [conAudio, rol]);
 
     useEffect(() => {
         const v = ref.current;
@@ -75,7 +68,7 @@ const Tramo = ({ tramo, rol, conAudio, alTerminar }) => {
             ref={ref}
             src={tramo.video}
             poster={tramo.poster || tramo.foto}
-            muted={!conAudio || rol !== 'actual'}
+            muted
             playsInline
             preload="auto"
             aria-hidden="true"
@@ -87,7 +80,7 @@ const Tramo = ({ tramo, rol, conAudio, alTerminar }) => {
     );
 };
 
-export const Desfile = ({ alCambiar, siguienteRef, conAudio = false }) => {
+export const Desfile = ({ alCambiar, siguienteRef }) => {
     const modelosOrdenados = useMemo(() => barajar(DESFILE.modelos), []);
     const tramos = useMemo(() => armarTramos(modelosOrdenados), [modelosOrdenados]);
     const [paso, setPaso] = useState(0);
@@ -141,7 +134,6 @@ export const Desfile = ({ alCambiar, siguienteRef, conAudio = false }) => {
                         key={`${idx}-${tramo.clave}`}
                         tramo={tramo}
                         rol={rol}
-                        conAudio={conAudio}
                         alTerminar={avanzar}
                     />
                 );
