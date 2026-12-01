@@ -59,7 +59,7 @@ export const DESFILE = {
             ambiente: 'lounge',
             foto: '/desfile/sweater-negro-pose-v4.webp',
             pose: '/desfile/sweater-negro-pose-v4.mp4',
-            entra: '/desfile/sweater-negro-entra-v4.mp4',
+            entra: '/desfile/sweater-negro-entra-v5.mp4',
             sale: '/desfile/sweater-negro-sale-v4.mp4',
         },
         {
