@@ -89,7 +89,7 @@ export const DESFILE = {
             ambiente: 'pasarela',
             foto: '/desfile/body-blanco-pose-v3.webp',
             pose: '/desfile/body-blanco-pose-v3.mp4',
-            entra: '/desfile/body-blanco-entra-v4.mp4',
+            entra: '/desfile/body-blanco-entra-v5.mp4',
             sale: '/desfile/body-blanco-sale-v4.mp4',
         },
         {
