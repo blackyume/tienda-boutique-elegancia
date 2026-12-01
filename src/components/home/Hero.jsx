@@ -4,34 +4,13 @@ import { Helmet } from 'react-helmet-async';
 import { ArrowRight, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
-import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada } from '../../utils/portadas';
+import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../../utils/portadas';
 import { activarMusicaDesfile, actualizarMusicaDesfile, desactivarMusicaDesfile } from '../../utils/musicaDesfile';
 import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
 
-const normalizarTexto = (s = '') => s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-
-const buscarProductoDeLook = (products, modelo) => {
-    if (!Array.isArray(products) || !modelo) return null;
-    const nombreNorm = normalizarTexto(modelo.nombre || '');
-    const exacto = products.find((p) => normalizarTexto(p?.name || '') === nombreNorm);
-    if (exacto) return exacto;
-    const claves = (modelo.buscar || []).map(normalizarTexto).filter(Boolean);
-    if (!claves.length) return null;
-    return products.find((p) => {
-        const txt = normalizarTexto(`${p?.name || ''} ${p?.category || ''}`);
-        return claves.every((c) => txt.includes(c));
-    }) || products.find((p) => {
-        const txt = normalizarTexto(p?.name || '');
-        return claves.some((c) => txt.includes(c));
-    }) || null;
-};
-
 export const Hero = () => {
-    const { siteConfig, products } = useStore();
+    const { siteConfig, inventory } = useStore();
     const layerRef = useRef(null);
     const contentRef = useRef(null);
     const siguienteLookRef = useRef(null);
@@ -146,12 +125,11 @@ export const Hero = () => {
     const esPortadaPropia = heroImage === PORTADA_PROPIA;
     // En escritorio, con movimiento permitido, la portada es el desfile por la puerta.
     const desfile = esPortadaPropia && puedeVideo && DESFILE.modelos.length > 0;
-    const productoActivo = useMemo(
-        () => buscarProductoDeLook(products, estadoDesfile?.modelo),
-        [products, estadoDesfile?.modelo]
+    const enlaceLook = useMemo(
+        () => resolverEnlaceLook(inventory, estadoDesfile?.modelo),
+        [inventory, estadoDesfile?.modelo]
     );
     const mostrarFichaLook = desfile && estadoDesfile?.modelo && estadoDesfile.fase !== 'entra';
-    const enlaceLook = productoActivo?.id ? `/product/${productoActivo.id}` : '/shop';
     const numeroLook = String((estadoDesfile?.indice ?? 0) + 1).padStart(2, '0');
     const totalLooks = String(estadoDesfile?.total || DESFILE.modelos.length).padStart(2, '0');
     const primera = slides[0];

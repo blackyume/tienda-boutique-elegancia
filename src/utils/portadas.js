@@ -34,6 +34,7 @@ export const DESFILE = {
     modelos: [
         {
             nombre: 'Gamulán Crema',
+            productId: 'ZJlNjS4UhPLyke457TCz',
             buscar: ['gamulan', 'crema', 'nude'],
             calzado: 'botas',
             ambiente: 'lounge',
@@ -44,6 +45,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Campera Chocolate',
+            productId: 'LizQYKCB9jP4kgb85hrU',
             buscar: ['campera', 'chocolate'],
             calzado: 'botas',
             ambiente: 'lounge',
@@ -54,6 +56,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Sweater Negro',
+            productId: 'ZbZ90zIq0gOgm51ivZuR',
             buscar: ['sweater', 'negro'],
             calzado: 'botas',
             ambiente: 'lounge',
@@ -64,6 +67,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Campera Negra',
+            productId: 'gxhrPSlnJN4vDrLvZQyP',
             buscar: ['campera', 'negra'],
             calzado: 'botas',
             ambiente: 'pasarela',
@@ -74,6 +78,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Gamulán Chocolate',
+            productId: '8XmGaclAYNvomUl5z3a7',
             buscar: ['gamulan', 'chocolate'],
             calzado: 'botas',
             ambiente: 'lounge',
@@ -84,6 +89,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Body Blanco',
+            productId: 'uY7rvGoIazpMDpaHKm4q',
             buscar: ['body', 'blanco'],
             calzado: 'tacos',
             ambiente: 'pasarela',
@@ -94,6 +100,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Jean Chupín',
+            productId: 'e16xdT8V94ioTARWesFk',
             buscar: ['jean', 'chupin'],
             calzado: 'zapatillas',
             ambiente: 'pasarela',
@@ -104,6 +111,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Jean Oxford',
+            productId: '2NerznqBKxIHWO5qjYyp',
             buscar: ['jean', 'oxford'],
             calzado: 'tacos',
             ambiente: 'pasarela',
@@ -114,6 +122,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Musculosa Chocolate',
+            productId: 'hPZe0kKNLsDozX5JFR41',
             buscar: ['musculosa', 'choco'],
             calzado: 'tacos',
             ambiente: 'lounge',
@@ -124,6 +133,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Remera Chocolate',
+            productId: 'pIMqwDT9WyaQBKtmbYIE',
             buscar: ['remera', 'choco'],
             calzado: 'sandalias',
             ambiente: 'lounge',
@@ -134,6 +144,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Short Negro',
+            productId: 'rjIa7XnBeMU8WV9BjFzE',
             buscar: ['short', 'negro'],
             calzado: 'tacos',
             ambiente: 'pasarela',
@@ -144,6 +155,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Short Rústico',
+            productId: '3W3UNor49RLxHAWn7yKX',
             buscar: ['short', 'rustico'],
             calzado: 'zapatillas',
             ambiente: 'pasarela',
@@ -154,6 +166,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Sweater Gris',
+            productId: 'uflB3yHic5L6tYN3xU2M',
             buscar: ['sweater', 'gris'],
             calzado: 'botas',
             ambiente: 'lounge',
@@ -164,6 +177,7 @@ export const DESFILE = {
         },
         {
             nombre: 'Top Camel',
+            productId: '7E3JbsHfzdbfmwhvVJ6q',
             buscar: ['top', 'camel'],
             calzado: 'tacos',
             ambiente: 'pasarela',
@@ -250,4 +264,42 @@ export const elegirTaglinePortada = (siteConfig, azar = Math.random) => {
         // Sin acceso a sessionStorage
     }
     return TAGLINES_PORTADA[indice];
+};
+
+const normalizarTexto = (s = '') => s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+// Resuelve la prenda de la tienda que corresponde a un look del desfile: primero por ID exacto
+// en Firestore (para distinguir prendas con mismo título) y luego por coincidencia textual.
+export const buscarProductoDeLook = (inventory, modelo) => {
+    if (!modelo || !Array.isArray(inventory) || inventory.length === 0) return null;
+    if (modelo.productId) {
+        const porId = inventory.find((p) => String(p?.id) === String(modelo.productId));
+        if (porId) return porId;
+    }
+    const nombreNorm = normalizarTexto(modelo.nombre || '');
+    const exacto = inventory.find((p) => normalizarTexto(p?.name || '') === nombreNorm);
+    if (exacto) return exacto;
+    const claves = (modelo.buscar || []).map(normalizarTexto).filter(Boolean);
+    if (!claves.length) return null;
+    return inventory.find((p) => {
+        const txt = normalizarTexto(`${p?.name || ''} ${p?.category || ''} ${p?.description || ''}`);
+        return claves.every((c) => txt.includes(c));
+    }) || inventory.find((p) => {
+        const txt = normalizarTexto(`${p?.name || ''} ${p?.description || ''}`);
+        return claves.some((c) => txt.includes(c));
+    }) || null;
+};
+
+// Devuelve el enlace directo a la ficha /product/:id de la prenda activa del desfile.
+export const resolverEnlaceLook = (inventory, modelo) => {
+    if (!modelo) return '/shop';
+    const prod = buscarProductoDeLook(inventory, modelo);
+    if (prod?.id) return `/product/${prod.id}`;
+    if ((!Array.isArray(inventory) || inventory.length === 0) && modelo.productId) {
+        return `/product/${modelo.productId}`;
+    }
+    return '/shop';
 };

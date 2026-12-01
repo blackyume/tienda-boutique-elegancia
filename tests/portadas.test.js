@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, MUSICA_DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada } from '../src/utils/portadas';
+import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, MUSICA_DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../src/utils/portadas';
 
 describe('armarSlides', () => {
     it('sin configuración devuelve las portadas propias', () => {
@@ -84,5 +84,48 @@ describe('TAGLINES_PORTADA', () => {
         expect(elegida0).toBe(TAGLINES_PORTADA[0]);
         expect(elegidaUlt).toBe(TAGLINES_PORTADA[TAGLINES_PORTADA.length - 1]);
         expect(elegirTaglinePortada({ hero: { tagline: 'Frase propia. Con estilo.' } })).toBe('Frase propia. Con estilo.');
+    });
+});
+
+describe('resolverEnlaceLook', () => {
+    it('cada una de las 14 prendas del desfile tiene un productId único', () => {
+        const ids = DESFILE.modelos.map((m) => m.productId);
+        expect(ids.every((id) => typeof id === 'string' && id.trim().length > 0)).toBe(true);
+        expect(new Set(ids).size).toBe(DESFILE.modelos.length);
+    });
+
+    it('resuelve el id exacto aunque haya prendas con el mismo título', () => {
+        const inventario = [
+            { id: '8XmGaclAYNvomUl5z3a7', name: 'GAMULAN FORRADO CON CORDERITO', description: 'tono chocolate' },
+            { id: 'ZJlNjS4UhPLyke457TCz', name: 'GAMULAN FORRADO CON CORDERITO', description: 'tono crema' },
+            { id: 'ZbZ90zIq0gOgm51ivZuR', name: 'SWEATER LANILLA', description: 'negro escote V' },
+            { id: 'uflB3yHic5L6tYN3xU2M', name: 'SWEATER LANILLA', description: 'gris escote V' },
+        ];
+        const crema = DESFILE.modelos.find((m) => m.nombre === 'Gamulán Crema');
+        const choco = DESFILE.modelos.find((m) => m.nombre === 'Gamulán Chocolate');
+        const negro = DESFILE.modelos.find((m) => m.nombre === 'Sweater Negro');
+        const gris = DESFILE.modelos.find((m) => m.nombre === 'Sweater Gris');
+
+        expect(resolverEnlaceLook(inventario, crema)).toBe('/product/ZJlNjS4UhPLyke457TCz');
+        expect(resolverEnlaceLook(inventario, choco)).toBe('/product/8XmGaclAYNvomUl5z3a7');
+        expect(resolverEnlaceLook(inventario, negro)).toBe('/product/ZbZ90zIq0gOgm51ivZuR');
+        expect(resolverEnlaceLook(inventario, gris)).toBe('/product/uflB3yHic5L6tYN3xU2M');
+    });
+
+    it('apunta a /product/:id aun antes de que termine de cargar el inventario', () => {
+        const body = DESFILE.modelos.find((m) => m.nombre === 'Body Blanco');
+        expect(resolverEnlaceLook([], body)).toBe('/product/uY7rvGoIazpMDpaHKm4q');
+        expect(resolverEnlaceLook(undefined, body)).toBe('/product/uY7rvGoIazpMDpaHKm4q');
+    });
+
+    it('hace fallback por nombre/descripción y vuelve a /shop si no hay coincidencia', () => {
+        const inventario = [
+            { id: 'nuevoIdBody', name: 'BODY MUSCULOSA CUELLO AMERICANO MODAL', description: 'Color blanco' },
+        ];
+        expect(resolverEnlaceLook(inventario, { nombre: 'Body Blanco', productId: 'viejoId', buscar: ['body', 'blanco'] }))
+            .toBe('/product/nuevoIdBody');
+        expect(resolverEnlaceLook(inventario, { nombre: 'Inexistente', buscar: ['zzzinexistente'] }))
+            .toBe('/shop');
+        expect(resolverEnlaceLook(inventario, null)).toBe('/shop');
     });
 });
