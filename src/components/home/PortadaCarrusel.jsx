@@ -94,16 +94,24 @@ export const usePortadas = (slides) => {
     return { activa, fase, vueltas, setActiva, rotando, visibles: resto ? slides : slides.slice(0, 1) };
 };
 
-// El video sólo en escritorio, con movimiento permitido y sin ahorro de datos.
+// Habilita el desfile en video en PC y móvil salvo con ahorro de datos, red 2G o quietud.
 export const usePuedeVideo = () => {
     const [puede, setPuede] = useState(false);
     useEffect(() => {
-        const mq = window.matchMedia?.(MEDIA_ESCRITORIO);
-        const ahorro = navigator.connection?.saveData;
-        const actualizar = () => setPuede(Boolean(mq?.matches) && !ahorro && !pideQuietud());
+        const mqMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+        const conn = navigator.connection;
+        const actualizar = () => {
+            const ahorro = Boolean(conn?.saveData);
+            const redLenta = conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g';
+            setPuede(!ahorro && !redLenta && !pideQuietud());
+        };
         actualizar();
-        mq?.addEventListener?.('change', actualizar);
-        return () => mq?.removeEventListener?.('change', actualizar);
+        mqMotion?.addEventListener?.('change', actualizar);
+        conn?.addEventListener?.('change', actualizar);
+        return () => {
+            mqMotion?.removeEventListener?.('change', actualizar);
+            conn?.removeEventListener?.('change', actualizar);
+        };
     }, []);
     return puede;
 };

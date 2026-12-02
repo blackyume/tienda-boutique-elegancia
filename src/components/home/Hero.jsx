@@ -15,6 +15,7 @@ export const Hero = () => {
     const layerRef = useRef(null);
     const contentRef = useRef(null);
     const siguienteLookRef = useRef(null);
+    const anteriorLookRef = useRef(null);
     const touchStartRef = useRef(null);
     const [sonidoActivo, setSonidoActivo] = useState(false);
     const [interactuoSwipe, setInteractuoSwipe] = useState(false);
@@ -34,9 +35,9 @@ export const Hero = () => {
     const esPortadaPropia = heroImage === PORTADA_PROPIA;
     const slidesCms = useMemo(() => armarSlides(siteConfig), [siteConfig]);
     const puedeVideo = usePuedeVideo();
-    // En escritorio, con movimiento permitido, la portada es el desfile en video por la puerta.
+    // En PC y móvil (salvo ahorro de datos / 2G / quietud), la portada corre el desfile real en video.
     const desfile = esPortadaPropia && puedeVideo && DESFILE.modelos.length > 0;
-    // En móvil (o sin video), recorre las 14 prendas reales usando fotos .webp livianas + puertas Art Déco.
+    // Respaldo liviano cuando no corre video: las 14 prendas reales en fotos .webp + puertas Art Déco.
     const desfileMovil = esPortadaPropia && !desfile && DESFILE.modelos.length > 0;
     const slides = useMemo(
         () => (desfileMovil ? armarSlidesDesfileMovil() : slidesCms),
@@ -54,20 +55,24 @@ export const Hero = () => {
         ? (estadoDesfile?.fase || 'sale')
         : (fase === 'abierta' ? 'pose' : 'entra');
 
-    const irSlideAnterior = useCallback(() => {
-        if (slides.length < 2) return;
-        setInteractuoSwipe(true);
-        setActiva((i) => (i - 1 + slides.length) % slides.length);
-    }, [slides.length, setActiva]);
+    const puedeDeslizar = desfile ? DESFILE.modelos.length > 1 : slides.length > 1;
 
-    const irSlideSiguiente = useCallback(() => {
-        if (slides.length < 2) return;
+    const retrocederLook = useCallback(() => {
+        if (!puedeDeslizar) return;
         setInteractuoSwipe(true);
-        setActiva((i) => (i + 1) % slides.length);
-    }, [slides.length, setActiva]);
+        if (desfile) anteriorLookRef.current?.();
+        else setActiva((i) => (i - 1 + slides.length) % slides.length);
+    }, [puedeDeslizar, desfile, slides.length, setActiva]);
+
+    const avanzarLook = useCallback(() => {
+        if (!puedeDeslizar) return;
+        setInteractuoSwipe(true);
+        if (desfile) siguienteLookRef.current?.();
+        else setActiva((i) => (i + 1) % slides.length);
+    }, [puedeDeslizar, desfile, slides.length, setActiva]);
 
     const alTocarInicio = (e) => {
-        if (desfile || slides.length < 2) return;
+        if (!puedeDeslizar) return;
         const t = e.touches?.[0];
         if (!t) return;
         touchStartRef.current = { x: t.clientX, y: t.clientY, at: Date.now() };
@@ -76,15 +81,15 @@ export const Hero = () => {
     const alTocarFin = (e) => {
         const inicio = touchStartRef.current;
         touchStartRef.current = null;
-        if (!inicio || desfile || slides.length < 2) return;
+        if (!inicio || !puedeDeslizar) return;
         const t = e.changedTouches?.[0];
         if (!t) return;
         const dx = t.clientX - inicio.x;
         const dy = t.clientY - inicio.y;
         const dt = Date.now() - inicio.at;
         if (dt < 750 && Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-            if (dx < 0) irSlideSiguiente();
-            else irSlideAnterior();
+            if (dx < 0) avanzarLook();
+            else retrocederLook();
         }
     };
 
@@ -181,7 +186,6 @@ export const Hero = () => {
     const indiceActivo = desfile ? (estadoDesfile?.indice ?? 0) : activa;
     const numeroLook = String(indiceActivo + 1).padStart(2, '0');
     const totalLooks = String(desfile ? (estadoDesfile?.total || DESFILE.modelos.length) : DESFILE.modelos.length).padStart(2, '0');
-    const avanzarLook = desfile ? () => siguienteLookRef.current?.() : irSlideSiguiente;
     const barraAnimandoMovil = desfileMovil && rotando && fase === 'abierta';
     const primera = slides[0];
     const MEDIA_TELEFONO = '(max-width: 1023px)';
@@ -193,7 +197,7 @@ export const Hero = () => {
                 <Helmet>
                     {esPortadaPropia ? (
                         <>
-                            <link rel="preload" as="image" href={primera.telefono} media={MEDIA_TELEFONO} fetchPriority="high" />
+                            <link rel="preload" as="image" href={desfile ? DESFILE.escenaVacia : primera.telefono} media={MEDIA_TELEFONO} fetchPriority="high" />
                             <link rel="preload" as="image" href={desfile ? DESFILE.escenaVacia : primera.escritorio} media={MEDIA_ESCRITORIO} fetchPriority="high" />
                         </>
                     ) : (
@@ -202,24 +206,24 @@ export const Hero = () => {
                 </Helmet>
             )}
 
-            {/* En el teléfono la foto va ARRIBA y el texto DEBAJO: en el desfile móvil arranca
-                debajo del menú fijo para no tapar la cabeza de ninguna modelo y dejar visible
-                la ficha del look + botones en la primera pantalla. Soporta swipe horizontal. */}
+            {/* En el teléfono el video/foto del desfile arranca debajo del menú fijo para no tapar
+                la cabeza de ninguna modelo y dejar visible la ficha del look + botones en la primera
+                pantalla. Soporta swipe horizontal tanto en video como en el respaldo de fotos. */}
             <div
                 ref={layerRef}
                 onTouchStart={alTocarInicio}
                 onTouchEnd={alTocarFin}
                 className={`relative ${
-                    desfileMovil ? 'mt-[5.75rem] lg:mt-0 h-[56svh] sm:h-[62svh]' : 'h-[78svh]'
+                    (desfile || desfileMovil) ? 'mt-[5.75rem] lg:mt-0 h-[56svh] sm:h-[62svh]' : 'h-[78svh]'
                 } lg:h-auto lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[7.5rem] z-0 will-change-transform sin-textura ${
-                    !desfile && slides.length > 1 ? 'touch-pan-y select-none' : ''
+                    puedeDeslizar ? 'touch-pan-y select-none' : ''
                 }`}
             >
                 {desfile
-                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} />
+                    ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} anteriorRef={anteriorLookRef} />
                     : <CapaPortadas visibles={visibles} activa={activa} fase={fase} vueltas={vueltas} propias={esPortadaPropia} />}
                 <div className="lg:hidden absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#11100D] pointer-events-none" />
-                {!desfile && slides.length > 1 && !interactuoSwipe && (
+                {puedeDeslizar && !interactuoSwipe && (
                     <div
                         aria-hidden="true"
                         className="lg:hidden absolute bottom-3 right-4 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#11100D]/65 border border-cielo-gold/30 backdrop-blur-md text-[9px] font-cinzel uppercase tracking-[0.25em] text-cielo-gold/90 pointer-events-none"
@@ -279,7 +283,7 @@ export const Hero = () => {
             <div ref={contentRef} className="relative z-10 w-full lg:w-auto px-5 sm:px-6 lg:pl-[5.5vw] lg:pr-0 pt-2 lg:pt-28 pb-16 lg:pb-20 will-change-transform lg:max-w-[36vw]">
 
                 {/* Ficha editorial del Look en móvil: permite pasar las 14 prendas e ir directo a la prenda activa */}
-                {desfileMovil && modeloActivo && (
+                {modeloActivo && (
                     <div className="lg:hidden flex flex-col gap-2 mb-5 px-4 py-3.5 bg-[#161410]/90 backdrop-blur-md border border-cielo-gold/35 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)]">
                         <div className="flex items-center justify-between gap-3">
                             <span className="font-cinzel text-[10px] uppercase tracking-[0.32em] text-cielo-gold font-semibold tabular-nums">
@@ -288,7 +292,7 @@ export const Hero = () => {
                             <div className="flex items-center gap-1.5">
                                 <button
                                     type="button"
-                                    onClick={irSlideAnterior}
+                                    onClick={retrocederLook}
                                     aria-label="Ver look anterior del desfile"
                                     className="inline-flex items-center justify-center w-8 h-8 border border-cielo-gold/25 text-noche-100/85 active:scale-95 hover:text-cielo-gold hover:border-cielo-gold/55 transition-colors"
                                 >
@@ -296,7 +300,7 @@ export const Hero = () => {
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={irSlideSiguiente}
+                                    onClick={avanzarLook}
                                     aria-label="Pasar al siguiente look del desfile"
                                     className="inline-flex items-center gap-1 h-8 px-2.5 border border-cielo-gold/25 font-cinzel text-[9px] uppercase tracking-[0.22em] text-noche-100/90 active:scale-95 hover:text-cielo-gold hover:border-cielo-gold/55 transition-colors"
                                 >
@@ -321,11 +325,14 @@ export const Hero = () => {
 
                         <div className="w-full h-[2px] bg-cielo-gold/20 overflow-hidden mt-0.5" aria-hidden="true">
                             <div
-                                key={`barra-movil-${activa}-${barraAnimandoMovil}`}
-                                className={`h-full bg-gradient-to-r from-cielo-gold/70 via-cielo-gold to-[#F3D985] ${barraAnimandoMovil ? 'portada-progreso' : ''}`}
-                                style={barraAnimandoMovil
+                                key={desfile ? `barra-movil-v-${estadoDesfile.paso}` : `barra-movil-${activa}-${barraAnimandoMovil}`}
+                                className={`h-full bg-gradient-to-r from-cielo-gold/70 via-cielo-gold to-[#F3D985] ${!desfile && barraAnimandoMovil ? 'portada-progreso' : ''}`}
+                                style={desfile ? {
+                                    animation: estadoDesfile.fase === 'pose' ? 'portada-progreso 8s linear forwards' : 'none',
+                                    width: estadoDesfile.fase === 'pose' ? '0%' : '100%',
+                                } : (barraAnimandoMovil
                                     ? { animationDuration: `${PASO_MS}ms` }
-                                    : { width: rotando ? '0%' : '100%' }}
+                                    : { width: rotando ? '0%' : '100%' })}
                             />
                         </div>
                     </div>

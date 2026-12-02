@@ -31,7 +31,9 @@ const armarTramos = (modelos) => modelos.flatMap((m, i) => [
     { clave: `entra-${i}`, fase: 'entra', indice: i, modelo: m, video: m.entra, poster: m.foto },
 ]);
 
-const CLASE = 'absolute inset-0 h-full object-cover object-center portada-propia lg:left-auto lg:w-auto lg:max-w-none';
+// En móvil (< lg) ocupa todo el marco vertical centrando las puertas Art Déco (74% X);
+// en escritorio (>= lg) conserva el encuadre 16:9 apoyado a la derecha con texto sobre negro.
+const CLASE = 'absolute inset-0 w-full h-full object-cover object-[74%_12%] lg:left-auto lg:w-auto lg:max-w-none lg:object-center lg:aspect-video portada-propia';
 
 const Tramo = ({ tramo, rol, alTerminar }) => {
     const ref = useRef(null);
@@ -45,10 +47,22 @@ const Tramo = ({ tramo, rol, alTerminar }) => {
         }
         if (tramo.video && v) {
             setListo(false);
+            let fallbackTimer = null;
             v.currentTime = 0;
-            v.play?.().catch(() => alTerminar());
-            const respaldo = setTimeout(() => setListo(true), 180);
-            return () => clearTimeout(respaldo);
+            const promesa = v.play?.();
+            if (promesa && typeof promesa.catch === 'function') {
+                promesa.catch(() => {
+                    // Si el móvil bloquea autoplay (ej. modo ahorro de batería en iOS),
+                    // mostramos el póster limpio en vez de saltar en bucle.
+                    setListo(true);
+                    fallbackTimer = setTimeout(alTerminar, PAUSA_FOTO_MS);
+                });
+            }
+            const respaldo = setTimeout(() => setListo(true), 220);
+            return () => {
+                clearTimeout(respaldo);
+                if (fallbackTimer) clearTimeout(fallbackTimer);
+            };
         }
         setListo(true);
         const id = setTimeout(alTerminar, PAUSA_FOTO_MS);
@@ -58,7 +72,7 @@ const Tramo = ({ tramo, rol, alTerminar }) => {
 
     const zIndex = rol === 'actual' ? 3 : rol === 'anterior' ? 2 : 1;
     const opacity = rol === 'anterior' ? 1 : rol === 'actual' ? (listo ? 1 : 0) : 0;
-    const estilo = { aspectRatio: '16 / 9', zIndex, opacity };
+    const estilo = { zIndex, opacity };
 
     if (!tramo.video) {
         return <img src={tramo.foto} alt="" aria-hidden="true" className={CLASE} style={estilo} />;
@@ -69,6 +83,7 @@ const Tramo = ({ tramo, rol, alTerminar }) => {
             src={tramo.video}
             poster={tramo.poster || tramo.foto}
             muted
+            autoPlay
             playsInline
             preload="auto"
             aria-hidden="true"
@@ -80,7 +95,7 @@ const Tramo = ({ tramo, rol, alTerminar }) => {
     );
 };
 
-export const Desfile = ({ alCambiar, siguienteRef }) => {
+export const Desfile = ({ alCambiar, siguienteRef, anteriorRef }) => {
     const modelosOrdenados = useMemo(() => barajar(DESFILE.modelos), []);
     const tramos = useMemo(() => armarTramos(modelosOrdenados), [modelosOrdenados]);
     const [paso, setPaso] = useState(0);
@@ -100,14 +115,28 @@ export const Desfile = ({ alCambiar, siguienteRef }) => {
 
     const avanzar = () => setPaso((p) => p + 1);
 
-    // Permite pasar directo a la apertura de puerta del siguiente look.
+    // Permite pasar directo a la apertura de puerta del look siguiente o anterior.
     useEffect(() => {
-        if (!siguienteRef) return undefined;
-        siguienteRef.current = () => {
-            setPaso((p) => (Math.floor(p / 3) + 1) * 3);
+        if (siguienteRef) {
+            siguienteRef.current = () => {
+                setPaso((p) => (Math.floor(p / 3) + 1) * 3);
+            };
+        }
+        if (anteriorRef) {
+            anteriorRef.current = () => {
+                setPaso((p) => {
+                    const lookActual = Math.floor(p / 3);
+                    const totalLooks = modelosOrdenados.length;
+                    const lookAnterior = ((lookActual - 1) % totalLooks + totalLooks) % totalLooks;
+                    return lookAnterior * 3;
+                });
+            };
+        }
+        return () => {
+            if (siguienteRef) siguienteRef.current = null;
+            if (anteriorRef) anteriorRef.current = null;
         };
-        return () => { siguienteRef.current = null; };
-    }, [siguienteRef]);
+    }, [siguienteRef, anteriorRef, modelosOrdenados.length]);
 
     const ventana = [
         ...(paso > 0 ? [{ idx: paso - 1, rol: 'anterior' }] : []),
@@ -125,7 +154,7 @@ export const Desfile = ({ alCambiar, siguienteRef }) => {
                 aria-hidden="true"
                 fetchPriority="high"
                 className={CLASE}
-                style={{ aspectRatio: '16 / 9', zIndex: 1 }}
+                style={{ zIndex: 1 }}
             />
             {ventana.map(({ idx, rol }) => {
                 const tramo = tramos[idx % totalTramos];
