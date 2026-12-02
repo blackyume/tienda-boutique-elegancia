@@ -303,3 +303,17 @@ export const resolverEnlaceLook = (inventory, modelo) => {
     }
     return '/shop';
 };
+
+// Arma las diapositivas livianas (fotos .webp sin video) para el desfile móvil
+// usando las 14 prendas reales con su enlace directo y clima musical.
+export const armarSlidesDesfileMovil = (modelos = DESFILE.modelos) =>
+    (Array.isArray(modelos) ? modelos : []).map((m) => ({
+        escritorio: m.foto,
+        telefono: m.foto,
+        respaldo: m.foto,
+        nombre: m.nombre,
+        productId: m.productId,
+        buscar: m.buscar,
+        ambiente: m.ambiente,
+        esLookDesfile: true,
+    }));

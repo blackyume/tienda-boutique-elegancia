@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, ChevronRight, VolumeX } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
-import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../../utils/portadas';
+import { armarSlides, armarSlidesDesfileMovil, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../../utils/portadas';
 import { activarMusicaDesfile, actualizarMusicaDesfile, desactivarMusicaDesfile } from '../../utils/musicaDesfile';
-import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada } from './PortadaCarrusel';
+import { usePortadas, usePuedeVideo, CapaPortadas, PuntosPortada, PASO_MS } from './PortadaCarrusel';
 import { Desfile } from './Desfile';
 
 export const Hero = () => {
@@ -15,7 +15,9 @@ export const Hero = () => {
     const layerRef = useRef(null);
     const contentRef = useRef(null);
     const siguienteLookRef = useRef(null);
+    const touchStartRef = useRef(null);
     const [sonidoActivo, setSonidoActivo] = useState(false);
+    const [interactuoSwipe, setInteractuoSwipe] = useState(false);
     const [fraseAleatoria] = useState(() => elegirTaglinePortada());
     const [effectsReady, setEffectsReady] = useState(false);
     const [estadoDesfile, setEstadoDesfile] = useState(() => ({
@@ -30,17 +32,61 @@ export const Hero = () => {
 
     const heroImage = resolveHeroImage(siteConfig);
     const esPortadaPropia = heroImage === PORTADA_PROPIA;
-    const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
-    const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
+    const slidesCms = useMemo(() => armarSlides(siteConfig), [siteConfig]);
     const puedeVideo = usePuedeVideo();
-    // En escritorio, con movimiento permitido, la portada es el desfile por la puerta.
+    // En escritorio, con movimiento permitido, la portada es el desfile en video por la puerta.
     const desfile = esPortadaPropia && puedeVideo && DESFILE.modelos.length > 0;
-    const ambienteMusical = desfile
-        ? (estadoDesfile?.modelo?.ambiente || 'lounge')
-        : (activa % 2 === 1 ? 'pasarela' : 'lounge');
+    // En móvil (o sin video), recorre las 14 prendas reales usando fotos .webp livianas + puertas Art Déco.
+    const desfileMovil = esPortadaPropia && !desfile && DESFILE.modelos.length > 0;
+    const slides = useMemo(
+        () => (desfileMovil ? armarSlidesDesfileMovil() : slidesCms),
+        [desfileMovil, slidesCms]
+    );
+    const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
+
+    const modeloActivo = desfile
+        ? estadoDesfile?.modelo
+        : (desfileMovil ? (DESFILE.modelos[activa] || DESFILE.modelos[0]) : null);
+
+    const ambienteMusical = modeloActivo?.ambiente
+        || (activa % 2 === 1 ? 'pasarela' : 'lounge');
     const faseMusical = desfile
         ? (estadoDesfile?.fase || 'sale')
         : (fase === 'abierta' ? 'pose' : 'entra');
+
+    const irSlideAnterior = useCallback(() => {
+        if (slides.length < 2) return;
+        setInteractuoSwipe(true);
+        setActiva((i) => (i - 1 + slides.length) % slides.length);
+    }, [slides.length, setActiva]);
+
+    const irSlideSiguiente = useCallback(() => {
+        if (slides.length < 2) return;
+        setInteractuoSwipe(true);
+        setActiva((i) => (i + 1) % slides.length);
+    }, [slides.length, setActiva]);
+
+    const alTocarInicio = (e) => {
+        if (desfile || slides.length < 2) return;
+        const t = e.touches?.[0];
+        if (!t) return;
+        touchStartRef.current = { x: t.clientX, y: t.clientY, at: Date.now() };
+    };
+
+    const alTocarFin = (e) => {
+        const inicio = touchStartRef.current;
+        touchStartRef.current = null;
+        if (!inicio || desfile || slides.length < 2) return;
+        const t = e.changedTouches?.[0];
+        if (!t) return;
+        const dx = t.clientX - inicio.x;
+        const dy = t.clientY - inicio.y;
+        const dt = Date.now() - inicio.at;
+        if (dt < 750 && Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) irSlideSiguiente();
+            else irSlideAnterior();
+        }
+    };
 
     useEffect(() => {
         if (!sonidoActivo) {
@@ -126,12 +172,17 @@ export const Hero = () => {
     const [, lema, resto] = tagline.match(/^(.+?[.!?])\s+(\S.*)$/s) || [];
 
     const enlaceLook = useMemo(
-        () => resolverEnlaceLook(inventory, estadoDesfile?.modelo),
-        [inventory, estadoDesfile?.modelo]
+        () => resolverEnlaceLook(inventory, modeloActivo),
+        [inventory, modeloActivo]
     );
-    const mostrarFichaLook = desfile && estadoDesfile?.modelo && estadoDesfile.fase !== 'entra';
-    const numeroLook = String((estadoDesfile?.indice ?? 0) + 1).padStart(2, '0');
-    const totalLooks = String(estadoDesfile?.total || DESFILE.modelos.length).padStart(2, '0');
+    const mostrarFichaLook = desfile
+        ? Boolean(estadoDesfile?.modelo && estadoDesfile.fase !== 'entra')
+        : Boolean(desfileMovil && modeloActivo);
+    const indiceActivo = desfile ? (estadoDesfile?.indice ?? 0) : activa;
+    const numeroLook = String(indiceActivo + 1).padStart(2, '0');
+    const totalLooks = String(desfile ? (estadoDesfile?.total || DESFILE.modelos.length) : DESFILE.modelos.length).padStart(2, '0');
+    const avanzarLook = desfile ? () => siguienteLookRef.current?.() : irSlideSiguiente;
+    const barraAnimandoMovil = desfileMovil && rotando && fase === 'abierta';
     const primera = slides[0];
     const MEDIA_TELEFONO = '(max-width: 1023px)';
     const MEDIA_ESCRITORIO = '(min-width: 1024px)';
@@ -151,16 +202,33 @@ export const Hero = () => {
                 </Helmet>
             )}
 
-            {/* En el teléfono la foto va ARRIBA y el texto DEBAJO: superpuesto le tapaba
-                la ropa a la modelo, y la prenda se tiene que ver entera (pedido del dueño,
-                1/11/2026). 78svh deja el eslogan y el botón en la primera pantalla sin
-                cortar a la modelo: a 86 quedaban a más de una pantalla de distancia.
-                En escritorio sigue a pantalla completa con el texto a la izquierda. */}
-            <div ref={layerRef} className="relative h-[78svh] lg:h-auto lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[7.5rem] z-0 will-change-transform sin-textura">
+            {/* En el teléfono la foto va ARRIBA y el texto DEBAJO: en el desfile móvil arranca
+                debajo del menú fijo para no tapar la cabeza de ninguna modelo y dejar visible
+                la ficha del look + botones en la primera pantalla. Soporta swipe horizontal. */}
+            <div
+                ref={layerRef}
+                onTouchStart={alTocarInicio}
+                onTouchEnd={alTocarFin}
+                className={`relative ${
+                    desfileMovil ? 'mt-[5.75rem] lg:mt-0 h-[56svh] sm:h-[62svh]' : 'h-[78svh]'
+                } lg:h-auto lg:absolute lg:inset-x-0 lg:bottom-0 lg:top-[7.5rem] z-0 will-change-transform sin-textura ${
+                    !desfile && slides.length > 1 ? 'touch-pan-y select-none' : ''
+                }`}
+            >
                 {desfile
                     ? <Desfile alCambiar={alCambiarDesfile} siguienteRef={siguienteLookRef} />
                     : <CapaPortadas visibles={visibles} activa={activa} fase={fase} vueltas={vueltas} propias={esPortadaPropia} />}
-                <div className="lg:hidden absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent to-[#11100D] pointer-events-none" />
+                <div className="lg:hidden absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-[#11100D] pointer-events-none" />
+                {!desfile && slides.length > 1 && !interactuoSwipe && (
+                    <div
+                        aria-hidden="true"
+                        className="lg:hidden absolute bottom-3 right-4 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#11100D]/65 border border-cielo-gold/30 backdrop-blur-md text-[9px] font-cinzel uppercase tracking-[0.25em] text-cielo-gold/90 pointer-events-none"
+                    >
+                        <ChevronLeft className="w-3 h-3" />
+                        <span>Deslizá</span>
+                        <ChevronRight className="w-3 h-3" />
+                    </div>
+                )}
             </div>
 
             {/* Los velos sólo tocan los bordes: arriba para el menú, abajo para el
@@ -193,7 +261,7 @@ export const Hero = () => {
                 }}
             />
 
-            {!desfile && <PuntosPortada slides={slides} activa={activa} fase={fase} onElegir={setActiva} rotando={rotando} />}
+            {!desfile && !desfileMovil && <PuntosPortada slides={slides} activa={activa} fase={fase} onElegir={setActiva} rotando={rotando} />}
 
             {effectsReady && (
                 <div
@@ -208,7 +276,60 @@ export const Hero = () => {
                 (las modelos arrancan al 42% del ancho) y nunca pasa del 36% de la
                 pantalla: antes el titular de 7vw se montaba sobre la primera modelo.
                 lg:pt-28 deja libre el menú fijo en pantallas bajas. */}
-            <div ref={contentRef} className="relative z-10 w-full lg:w-auto px-6 lg:pl-[5.5vw] lg:pr-0 pt-3 lg:pt-28 pb-10 lg:pb-20 will-change-transform lg:max-w-[36vw]">
+            <div ref={contentRef} className="relative z-10 w-full lg:w-auto px-5 sm:px-6 lg:pl-[5.5vw] lg:pr-0 pt-2 lg:pt-28 pb-16 lg:pb-20 will-change-transform lg:max-w-[36vw]">
+
+                {/* Ficha editorial del Look en móvil: permite pasar las 14 prendas e ir directo a la prenda activa */}
+                {desfileMovil && modeloActivo && (
+                    <div className="lg:hidden flex flex-col gap-2 mb-5 px-4 py-3.5 bg-[#161410]/90 backdrop-blur-md border border-cielo-gold/35 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)]">
+                        <div className="flex items-center justify-between gap-3">
+                            <span className="font-cinzel text-[10px] uppercase tracking-[0.32em] text-cielo-gold font-semibold tabular-nums">
+                                LOOK {numeroLook} · {totalLooks}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                                <button
+                                    type="button"
+                                    onClick={irSlideAnterior}
+                                    aria-label="Ver look anterior del desfile"
+                                    className="inline-flex items-center justify-center w-8 h-8 border border-cielo-gold/25 text-noche-100/85 active:scale-95 hover:text-cielo-gold hover:border-cielo-gold/55 transition-colors"
+                                >
+                                    <ChevronLeft className="w-4 h-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={irSlideSiguiente}
+                                    aria-label="Pasar al siguiente look del desfile"
+                                    className="inline-flex items-center gap-1 h-8 px-2.5 border border-cielo-gold/25 font-cinzel text-[9px] uppercase tracking-[0.22em] text-noche-100/90 active:scale-95 hover:text-cielo-gold hover:border-cielo-gold/55 transition-colors"
+                                >
+                                    <span>Siguiente</span>
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="flex items-baseline justify-between gap-3">
+                            <span className="font-serif text-xl tracking-wide text-white truncate">
+                                {modeloActivo.nombre}
+                            </span>
+                            <Link
+                                to={enlaceLook}
+                                className="group shrink-0 inline-flex items-center gap-1.5 font-cinzel text-[10px] uppercase tracking-[0.24em] text-[#F3D985] border-b border-[#F3D985]/60 pb-0.5 transition-colors hover:text-white hover:border-white"
+                            >
+                                <span>Ver prenda</span>
+                                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                            </Link>
+                        </div>
+
+                        <div className="w-full h-[2px] bg-cielo-gold/20 overflow-hidden mt-0.5" aria-hidden="true">
+                            <div
+                                key={`barra-movil-${activa}-${barraAnimandoMovil}`}
+                                className={`h-full bg-gradient-to-r from-cielo-gold/70 via-cielo-gold to-[#F3D985] ${barraAnimandoMovil ? 'portada-progreso' : ''}`}
+                                style={barraAnimandoMovil
+                                    ? { animationDuration: `${PASO_MS}ms` }
+                                    : { width: rotando ? '0%' : '100%' }}
+                            />
+                        </div>
+                    </div>
+                )}
 
                 <span className="portada-antetitulo hidden lg:block text-2xs uppercase tracking-[0.5em] font-medium text-cielo-gold/90 mb-7">
                     Colección 2027
@@ -237,8 +358,8 @@ export const Hero = () => {
                     </p>
                 </div>
 
-                {/* Ficha editorial viva de la prenda en pantalla: placa de alto contraste justo debajo de los botones */}
-                {desfile && estadoDesfile?.modelo && (
+                {/* Ficha editorial viva de la prenda en pantalla (escritorio) */}
+                {modeloActivo && (
                     <div
                         className={`hidden lg:flex flex-col gap-2.5 mt-10 max-w-sm px-5 py-4 bg-[#11100D]/80 backdrop-blur-md border border-cielo-gold/35 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.85)] transition-all duration-700 ease-out ${
                             mostrarFichaLook ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
@@ -250,7 +371,7 @@ export const Hero = () => {
                             </span>
                             <button
                                 type="button"
-                                onClick={() => siguienteLookRef.current?.()}
+                                onClick={avanzarLook}
                                 className="group inline-flex items-center gap-1 font-cinzel text-[10px] uppercase tracking-[0.26em] text-noche-100/85 hover:text-cielo-gold transition-colors"
                                 aria-label="Pasar al siguiente look del desfile"
                             >
@@ -261,7 +382,7 @@ export const Hero = () => {
 
                         <div className="flex items-baseline justify-between gap-4">
                             <span className="font-serif text-xl lg:text-2xl tracking-wide text-white">
-                                {estadoDesfile.modelo.nombre}
+                                {modeloActivo.nombre}
                             </span>
                             <Link
                                 to={enlaceLook}
@@ -274,12 +395,12 @@ export const Hero = () => {
 
                         <div className="w-full h-[2px] bg-cielo-gold/20 overflow-hidden mt-0.5" aria-hidden="true">
                             <div
-                                key={`barra-${estadoDesfile.paso}`}
-                                className="h-full bg-gradient-to-r from-cielo-gold/70 via-cielo-gold to-[#F3D985]"
-                                style={{
+                                key={desfile ? `barra-${estadoDesfile.paso}` : `barra-lg-${activa}-${barraAnimandoMovil}`}
+                                className={`h-full bg-gradient-to-r from-cielo-gold/70 via-cielo-gold to-[#F3D985] ${!desfile && barraAnimandoMovil ? 'portada-progreso' : ''}`}
+                                style={desfile ? {
                                     animation: estadoDesfile.fase === 'pose' ? 'portada-progreso 8s linear forwards' : 'none',
                                     width: estadoDesfile.fase === 'pose' ? '0%' : '100%',
-                                }}
+                                } : (barraAnimandoMovil ? { animationDuration: `${PASO_MS}ms` } : { width: rotando ? '0%' : '100%' })}
                             />
                         </div>
                     </div>

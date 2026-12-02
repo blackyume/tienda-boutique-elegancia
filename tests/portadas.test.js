@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { armarSlides, rota, PORTADAS_PROPIAS, DESFILE, MUSICA_DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../src/utils/portadas';
+import { armarSlides, armarSlidesDesfileMovil, rota, PORTADAS_PROPIAS, DESFILE, MUSICA_DESFILE, TAGLINES_PORTADA, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../src/utils/portadas';
 
 describe('armarSlides', () => {
     it('sin configuración devuelve las portadas propias', () => {
@@ -127,5 +127,19 @@ describe('resolverEnlaceLook', () => {
         expect(resolverEnlaceLook(inventario, { nombre: 'Inexistente', buscar: ['zzzinexistente'] }))
             .toBe('/shop');
         expect(resolverEnlaceLook(inventario, null)).toBe('/shop');
+    });
+});
+
+describe('armarSlidesDesfileMovil', () => {
+    it('genera 14 diapositivas livianas con foto, ambiente y enlace directo a cada prenda', () => {
+        const slidesMovil = armarSlidesDesfileMovil();
+        expect(slidesMovil).toHaveLength(14);
+        for (const s of slidesMovil) {
+            expect(s.esLookDesfile).toBe(true);
+            expect(s.telefono).toMatch(/^\/desfile\/.+\.webp$/);
+            expect(s.escritorio).toBe(s.telefono);
+            expect(['pasarela', 'lounge']).toContain(s.ambiente);
+            expect(resolverEnlaceLook([], s)).toBe(`/product/${s.productId}`);
+        }
     });
 });

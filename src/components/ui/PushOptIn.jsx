@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Bell, X, Check } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { isPushSupported, getCurrentPermission, requestAndRegister } from '../../utils/pushNotifications';
@@ -7,6 +8,7 @@ const DISMISS_KEY = 'lbe_push_dismissed';
 
 export const PushOptIn = () => {
     const { user, siteConfig, addToast } = useStore();
+    const location = useLocation();
     const [visible, setVisible] = useState(false);
     const [loading, setLoading] = useState(false);
 
@@ -47,8 +49,13 @@ export const PushOptIn = () => {
 
     if (!visible) return null;
 
+    const enFicha = location.pathname.startsWith('/product/');
+    const posicion = enFicha
+        ? 'bottom-24 md:bottom-6'
+        : 'bottom-[5.25rem] sm:bottom-6';
+
     return (
-        <div className="fixed bottom-6 right-4 sm:right-6 z-[55] max-w-sm animate-slideUp">
+        <div className={`fixed ${posicion} left-3.5 right-3.5 sm:left-auto sm:right-6 z-[55] sm:max-w-sm animate-slideUp`}>
             <div className="bg-slate-900 border border-cielo-gold/30 rounded-2xl p-4 shadow-[0_20px_50px_rgba(0,0,0,0.5)] backdrop-blur-xl">
                 <div className="flex items-start gap-3">
                     <div className="w-10 h-10 rounded-full bg-cielo-gold/20 flex items-center justify-center text-cielo-gold shrink-0">

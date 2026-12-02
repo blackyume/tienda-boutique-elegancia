@@ -28,7 +28,7 @@ const Burbuja = ({ href, etiqueta, children, retraso }) => (
         <span className="absolute -inset-1 rounded-full border border-[#E8C65E]/40 animate-pulse" />
         <span className="absolute inset-0 rounded-full bg-[#E8C65E]/30 blur-lg opacity-70 group-hover/btn:opacity-90 transition-opacity" />
         <div
-            className="relative w-14 h-14 rounded-full flex items-center justify-center transition-transform duration-300 group-hover/btn:scale-[1.06] active:scale-95 overflow-hidden"
+            className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center transition-transform duration-300 group-hover/btn:scale-[1.06] active:scale-95 overflow-hidden"
             style={{
                 background: 'linear-gradient(145deg, #FCF6BA 0%, #E8C65E 45%, #B8932E 100%)',
                 boxShadow: '0 8px 24px -6px rgba(232,198,94,0.55), inset 0 1px 0 rgba(255,255,255,0.35)'
@@ -63,11 +63,13 @@ export const BotonesContacto = () => {
     const whatsapp = whatsappDeConfig(siteConfig);
     if (!telegram && !whatsapp) return null;
 
+    const enFicha = location.pathname.startsWith('/product/');
+
     return (
         <div
             onMouseEnter={() => setShowTip(true)}
             onMouseLeave={() => setShowTip(false)}
-            className={`fixed ${location.pathname.startsWith('/product/') ? 'bottom-24' : 'bottom-4'} sm:bottom-6 right-4 sm:right-6 z-50 group flex flex-col items-end gap-3 transition-all duration-700 ease-out ${visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}
+            className={`fixed ${enFicha ? 'bottom-24 md:bottom-24' : 'bottom-[5rem] sm:bottom-24'} right-3.5 sm:right-6 z-50 group flex flex-col items-end gap-3 transition-all duration-700 ease-out ${visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}
         >
             {/* El globo solo desde `sm`: en celular no hay hover y el aviso automatico
                 (5 s a 11 s) caia justo encima del boton "Ver la tienda" del hero. */}

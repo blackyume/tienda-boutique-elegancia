@@ -124,7 +124,10 @@ export const ChatConsultas = () => {
     };
 
     const enFicha = location.pathname.startsWith('/product/');
-    const alto = enFicha ? 'bottom-24' : 'bottom-4';
+    // La barra fija de compra en ProductDetail vive hasta `md` (< 768px): despejamos arriba de ella y respetamos safe-area iOS
+    const alto = enFicha
+        ? 'bottom-24 md:bottom-6'
+        : 'bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6';
 
     return (
         <>
@@ -132,7 +135,7 @@ export const ChatConsultas = () => {
                 <div
                     role="dialog"
                     aria-label="Consultas"
-                    className={`fixed ${alto} sm:bottom-6 right-4 sm:right-6 z-[60] w-[calc(100vw-2rem)] sm:w-[23rem] max-h-[min(34rem,calc(100svh-8rem))] flex flex-col bg-noche-900 border border-cielo-gold/30 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.55)] overflow-hidden animate-fadeIn`}
+                    className={`fixed ${alto} left-3.5 right-3.5 sm:left-auto sm:right-6 z-[60] sm:w-[23rem] max-h-[min(34rem,calc(100svh-7rem))] flex flex-col bg-noche-900 border border-cielo-gold/30 rounded-2xl shadow-[0_16px_48px_rgba(0,0,0,0.55)] overflow-hidden animate-fadeIn`}
                 >
                     <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/10">
                         <div>
@@ -206,7 +209,7 @@ export const ChatConsultas = () => {
                 <div
                     onMouseEnter={() => setMostrarAviso(true)}
                     onMouseLeave={() => setMostrarAviso(false)}
-                    className={`fixed ${alto} sm:bottom-6 right-4 sm:right-6 z-50 ${enFicha ? 'hidden sm:flex' : 'flex'} flex-col items-end gap-3 transition-all duration-700 ease-out ${visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}
+                    className={`fixed ${alto} right-3.5 sm:right-6 z-50 ${enFicha ? 'hidden md:flex' : 'flex'} flex-col items-end gap-3 transition-all duration-700 ease-out ${visible ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0 pointer-events-none'}`}
                 >
                     {/* El globo sólo desde `sm`: en celular caía encima del botón del hero. */}
                     <div className={`hidden sm:block origin-bottom-right transition-all duration-300 ${mostrarAviso ? 'scale-100 opacity-100' : 'scale-75 opacity-0 pointer-events-none'}`}>
@@ -218,13 +221,13 @@ export const ChatConsultas = () => {
                     <button
                         onClick={abrir}
                         aria-label="Hacer una consulta"
-                        className="relative w-14 h-14 rounded-full flex items-center justify-center text-[#11100D] transition-transform duration-300 hover:scale-[1.06] active:scale-95"
+                        className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-full flex items-center justify-center text-[#11100D] transition-transform duration-300 hover:scale-[1.06] active:scale-95"
                         style={{
                             background: 'linear-gradient(145deg, #FCF6BA 0%, #E8C65E 45%, #B8932E 100%)',
                             boxShadow: '0 8px 24px -6px rgba(232,198,94,0.55), inset 0 1px 0 rgba(255,255,255,0.35)',
                         }}
                     >
-                        <MessageCircle className="w-6 h-6" />
+                        <MessageCircle className="w-5 h-5 sm:w-6 sm:h-6" />
                     </button>
                 </div>
             )}

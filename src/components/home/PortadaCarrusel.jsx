@@ -47,6 +47,7 @@ export const usePortadas = (slides) => {
     const setActiva = (i) => {
         const siguiente = typeof i === 'function' ? i(ultima.current) : i;
         if (siguiente === ultima.current) return;
+        setResto(true);
         limpiar();
         if (pideQuietud()) {
             ultima.current = siguiente;
@@ -143,28 +144,30 @@ export const CapaPortadas = ({ visibles, activa, fase = 'abierta', vueltas = 0, 
         <>
             {visibles.map((s, i) => {
                 const esActiva = i === activa;
+                const esLook = Boolean(s.esLookDesfile);
                 return (
-                    <picture key={s.escritorio} className={`portada-capa${esActiva ? ' es-activa' : ''}`}>
-                        {propias && (
+                    <picture key={`${s.escritorio}-${i}`} className={`portada-capa${esActiva ? ' es-activa' : ''}`}>
+                        {propias && !esLook && (
                             <>
                                 <source media={MEDIA_TELEFONO} type="image/webp" srcSet={s.telefono} />
                                 <source media={MEDIA_ESCRITORIO} type="image/webp" srcSet={s.escritorio} />
                             </>
                         )}
                         <img
-                            src={propias ? s.respaldo : s.escritorio}
-                            alt=""
-                            aria-hidden="true"
+                            src={esLook ? s.telefono : (propias ? s.respaldo : s.escritorio)}
+                            alt={esLook && s.nombre ? s.nombre : ''}
+                            aria-hidden={esLook ? undefined : 'true'}
                             fetchPriority={i === 0 ? 'high' : 'low'}
-                            loading={i === 0 ? 'eager' : 'lazy'}
+                            loading={i === 0 || esActiva ? 'eager' : 'lazy'}
                             decoding="async"
                             className={[
-                                // Las propias de escritorio van con todo su alto, apoyadas a la derecha
-                                // (la modelo está en el tercio derecho); lo que sobra se come de la
-                                // izquierda, que es pared en penumbra, y ese borde se funde con la página.
-                                CLASE_MEDIO,
-                                propias && CLASE_PROPIA,
-                                esActiva && !s.video ? 'animate-kenburns motion-reduce:animate-none' : '',
+                                // En looks del desfile móvil (16:9 con la modelo en el tercio derecho),
+                                // object-[76%_12%] encuadra a la modelo de cuerpo entero centrada entre las puertas Art Déco.
+                                esLook
+                                    ? 'absolute inset-0 w-full h-full object-cover object-[76%_12%] lg:object-contain lg:object-right'
+                                    : CLASE_MEDIO,
+                                !esLook && propias && CLASE_PROPIA,
+                                esActiva && !s.video && !esLook ? 'animate-kenburns motion-reduce:animate-none' : '',
                             ].filter(Boolean).join(' ')}
                         />
                         {esActiva && s.video && puedeVideo && (
