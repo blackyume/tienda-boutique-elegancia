@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
-import { ArrowRight, ChevronRight, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, ChevronRight, VolumeX } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { resolveHeroImage, PORTADA_PROPIA } from '../../utils/helpers';
 import { armarSlides, DESFILE, TAGLINE_LEGADO, elegirTaglinePortada, resolverEnlaceLook } from '../../utils/portadas';
@@ -11,6 +11,7 @@ import { Desfile } from './Desfile';
 
 export const Hero = () => {
     const { siteConfig, inventory } = useStore();
+    const sectionRef = useRef(null);
     const layerRef = useRef(null);
     const contentRef = useRef(null);
     const siguienteLookRef = useRef(null);
@@ -27,6 +28,20 @@ export const Hero = () => {
     }));
     const alCambiarDesfile = useCallback((estado) => setEstadoDesfile(estado), []);
 
+    const heroImage = resolveHeroImage(siteConfig);
+    const esPortadaPropia = heroImage === PORTADA_PROPIA;
+    const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
+    const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
+    const puedeVideo = usePuedeVideo();
+    // En escritorio, con movimiento permitido, la portada es el desfile por la puerta.
+    const desfile = esPortadaPropia && puedeVideo && DESFILE.modelos.length > 0;
+    const ambienteMusical = desfile
+        ? (estadoDesfile?.modelo?.ambiente || 'lounge')
+        : (activa % 2 === 1 ? 'pasarela' : 'lounge');
+    const faseMusical = desfile
+        ? (estadoDesfile?.fase || 'sale')
+        : (fase === 'abierta' ? 'pose' : 'entra');
+
     useEffect(() => {
         if (!sonidoActivo) {
             desactivarMusicaDesfile();
@@ -37,7 +52,10 @@ export const Hero = () => {
             if (document.hidden) silenciar();
         };
         const alScroll = () => {
-            if (window.scrollY > window.innerHeight * 0.85) silenciar();
+            const rect = sectionRef.current?.getBoundingClientRect();
+            if (rect ? rect.bottom <= 80 : window.scrollY > window.innerHeight * 0.85) {
+                silenciar();
+            }
         };
         document.addEventListener('visibilitychange', alVisibilidad);
         window.addEventListener('scroll', alScroll, { passive: true });
@@ -49,25 +67,21 @@ export const Hero = () => {
 
     useEffect(() => {
         if (!sonidoActivo) return;
-        actualizarMusicaDesfile(estadoDesfile?.modelo?.ambiente || 'lounge', estadoDesfile?.fase || 'sale');
-    }, [sonidoActivo, estadoDesfile?.modelo?.ambiente, estadoDesfile?.fase]);
+        actualizarMusicaDesfile(ambienteMusical, faseMusical);
+    }, [sonidoActivo, ambienteMusical, faseMusical]);
 
     useEffect(() => () => desactivarMusicaDesfile(), []);
 
     const alternarSonido = () => {
         setSonidoActivo((activo) => {
             if (!activo) {
-                activarMusicaDesfile(estadoDesfile?.modelo?.ambiente || 'lounge', estadoDesfile?.fase || 'sale');
+                activarMusicaDesfile(ambienteMusical, faseMusical);
                 return true;
             }
             desactivarMusicaDesfile();
             return false;
         });
     };
-
-    const slides = useMemo(() => armarSlides(siteConfig), [siteConfig]);
-    const { activa, fase, vueltas, setActiva, rotando, visibles } = usePortadas(slides);
-    const puedeVideo = usePuedeVideo();
 
     useEffect(() => {
         const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -100,7 +114,6 @@ export const Hero = () => {
         };
     }, []);
 
-    const heroImage = resolveHeroImage(siteConfig);
     const title = siteConfig?.hero?.title || 'LA BOUTIQUE';
     // Los textos viejos que quedaron guardados en el CMS se muestran con la
     // forma nueva; lo que el dueño edite después manda igual.
@@ -112,19 +125,6 @@ export const Hero = () => {
     const tagline = (taglineGuardado && taglineGuardado !== TAGLINE_LEGADO) ? taglineGuardado : fraseAleatoria;
     const [, lema, resto] = tagline.match(/^(.+?[.!?])\s+(\S.*)$/s) || [];
 
-    // Las portadas propias vienen en WebP y en una versión de teléfono: son el
-    // elemento más pesado de la home y el que marca el LCP. En JPG a 2400px
-    // pesaban 300 KB y el teléfono se las bajaba enteras aunque recorte los
-    // costados; así son ~39 KB en escritorio y ~30 KB en el celular.
-    //
-    // Art direction, no sólo resolución: la foto de modelo es vertical (2:3).
-    // La apaisada de escritorio se arma extendiendo el dorado a los costados;
-    // en el teléfono, donde la pantalla YA es vertical, va la foto casi entera.
-    // Con un srcSet por ancho el teléfono elegía la apaisada (390px x DPR 3 =
-    // 1170 > 760) y se comía a la modelo.
-    const esPortadaPropia = heroImage === PORTADA_PROPIA;
-    // En escritorio, con movimiento permitido, la portada es el desfile por la puerta.
-    const desfile = esPortadaPropia && puedeVideo && DESFILE.modelos.length > 0;
     const enlaceLook = useMemo(
         () => resolverEnlaceLook(inventory, estadoDesfile?.modelo),
         [inventory, estadoDesfile?.modelo]
@@ -137,7 +137,7 @@ export const Hero = () => {
     const MEDIA_ESCRITORIO = '(min-width: 1024px)';
 
     return (
-        <section className="relative lg:min-h-screen flex flex-col lg:flex-row lg:items-center justify-start overflow-hidden bg-cielo-dark">
+        <section ref={sectionRef} className="relative lg:min-h-screen flex flex-col lg:flex-row lg:items-center justify-start overflow-hidden bg-cielo-dark">
             {primera && (
                 <Helmet>
                     {esPortadaPropia ? (
@@ -285,22 +285,40 @@ export const Hero = () => {
                     </div>
                 )}
 
-                {desfile && (
+                {/* Acciones de portada: en móvil suma acceso directo al catálogo junto al botón de música; en escritorio conserva la pastilla discreta debajo de la ficha */}
+                <div className="mt-6 lg:mt-5 flex flex-wrap items-center gap-3">
+                    <Link
+                        to="/shop"
+                        className="lg:hidden group inline-flex items-center justify-center gap-2 min-h-[42px] px-5 py-2.5 border border-cielo-gold/60 bg-cielo-gold/10 backdrop-blur-md font-cinzel text-[11px] uppercase tracking-[0.26em] text-[#F3D985] active:scale-[0.98] transition-all duration-300 hover:bg-cielo-gold/20 hover:text-white"
+                    >
+                        <span>Explorar tienda</span>
+                        <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
+                    </Link>
+
                     <button
                         type="button"
                         onClick={alternarSonido}
                         aria-pressed={sonidoActivo}
-                        aria-label={sonidoActivo ? 'Silenciar música del desfile' : 'Activar música continua del desfile'}
-                        className={`hidden lg:inline-flex items-center gap-2 mt-5 px-3.5 py-2 border backdrop-blur-md font-cinzel text-[10px] uppercase tracking-[0.26em] transition-colors duration-300 ${
+                        aria-label={sonidoActivo ? 'Silenciar música de la boutique' : 'Activar música ambiente de la boutique'}
+                        className={`inline-flex items-center justify-center gap-2.5 min-h-[42px] lg:min-h-0 px-4 lg:px-3.5 py-2.5 lg:py-2 border backdrop-blur-md font-cinzel text-[10px] uppercase tracking-[0.26em] active:scale-[0.98] transition-all duration-300 ${
                             sonidoActivo
-                                ? 'border-cielo-gold/60 bg-[#11100D]/85 text-[#F3D985]'
-                                : 'border-cielo-gold/25 bg-[#11100D]/65 text-noche-200/80 hover:text-cielo-gold hover:border-cielo-gold/50'
+                                ? 'border-cielo-gold/65 bg-[#11100D]/85 text-[#F3D985] shadow-[0_8px_24px_-10px_rgba(212,175,55,0.45)]'
+                                : 'border-cielo-gold/30 bg-[#11100D]/65 text-noche-200/85 hover:text-cielo-gold hover:border-cielo-gold/55'
                         }`}
                     >
-                        {sonidoActivo ? <Volume2 className="w-3.5 h-3.5 text-cielo-gold" /> : <VolumeX className="w-3.5 h-3.5 text-cielo-gold/75" />}
-                        <span>{sonidoActivo ? 'Música activa' : 'Música del desfile'}</span>
+                        {sonidoActivo ? (
+                            <span className="inline-flex items-end gap-[2px] h-3 w-3.5 justify-center" aria-hidden="true">
+                                <span className="musica-barra w-[2px] h-full bg-cielo-gold rounded-full" style={{ animationDelay: '0ms' }} />
+                                <span className="musica-barra w-[2px] h-full bg-[#F3D985] rounded-full" style={{ animationDelay: '180ms' }} />
+                                <span className="musica-barra w-[2px] h-full bg-cielo-gold rounded-full" style={{ animationDelay: '340ms' }} />
+                            </span>
+                        ) : (
+                            <VolumeX className="w-3.5 h-3.5 text-cielo-gold/75" />
+                        )}
+                        <span className="lg:hidden">{sonidoActivo ? 'Música activa' : 'Música'}</span>
+                        <span className="hidden lg:inline">{sonidoActivo ? 'Música activa' : 'Música del desfile'}</span>
                     </button>
-                )}
+                </div>
 
             </div>
 

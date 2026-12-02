@@ -23,13 +23,25 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 const obtenerVolumenFase = (fase) => VOLUMEN_FASE[fase] ?? VOLUMEN_FASE.sale;
 
+const soportaControlVolumen = (audio) => {
+    if (!audio) return false;
+    try {
+        audio.volume = 0.5;
+        const cambia = Math.abs(audio.volume - 0.5) < 0.05;
+        audio.volume = cambia ? 0 : 1;
+        return cambia;
+    } catch {
+        return false;
+    }
+};
+
 const crearPista = (src) => {
     if (typeof window === 'undefined' || typeof window.Audio !== 'function') return null;
     try {
         const audio = new window.Audio(src);
         audio.loop = true;
         audio.preload = 'none';
-        audio.volume = 0;
+        if ('playsInline' in audio) audio.playsInline = true;
         return audio;
     } catch {
         return null;
@@ -39,11 +51,19 @@ const crearPista = (src) => {
 const asegurarMotor = () => {
     if (estado) return estado;
     const pistas = {};
+    let soportaVolumen = null;
     for (const [clave, url] of Object.entries(MUSICA_DESFILE)) {
-        pistas[clave] = crearPista(url);
+        const pista = crearPista(url);
+        if (pista && soportaVolumen === null) {
+            soportaVolumen = soportaControlVolumen(pista);
+        } else if (pista && soportaVolumen) {
+            pista.volume = 0;
+        }
+        pistas[clave] = pista;
     }
     estado = {
         pistas,
+        soportaVolumen: soportaVolumen !== false,
         activo: false,
         ambienteActual: null,
         faseActual: 'sale',
@@ -129,6 +149,7 @@ const construirObjetivos = (pistas, ambienteActivo, volumen) => {
 
 /**
  * Inicia la música del desfile desde un gesto del usuario con fade-in suave.
+ * En navegadores sin control de volumen por software (Safari iOS), inicia directo sin fade falso.
  */
 export const activarMusicaDesfile = (ambiente = 'lounge', fase = 'sale') => {
     const motor = asegurarMotor();
@@ -138,6 +159,15 @@ export const activarMusicaDesfile = (ambiente = 'lounge', fase = 'sale') => {
     motor.faseActual = fase || 'sale';
 
     const pistaActiva = motor.pistas[clave];
+    if (!motor.soportaVolumen) {
+        cancelarAnimacion(motor);
+        for (const [k, p] of Object.entries(motor.pistas)) {
+            if (k !== clave && p) p.pause?.();
+        }
+        reproducirSeguro(pistaActiva);
+        return;
+    }
+
     reproducirSeguro(pistaActiva);
 
     const objetivos = construirObjetivos(motor.pistas, clave, obtenerVolumenFase(motor.faseActual));
@@ -165,6 +195,16 @@ export const actualizarMusicaDesfile = (ambiente = 'lounge', fase = 'sale') => {
     motor.ambienteActual = clave;
     motor.faseActual = faseNormalizada;
 
+    if (!motor.soportaVolumen) {
+        if (!cambioAmbiente) return;
+        cancelarAnimacion(motor);
+        for (const [k, p] of Object.entries(motor.pistas)) {
+            if (k !== clave && p) p.pause?.();
+        }
+        reproducirSeguro(motor.pistas[clave]);
+        return;
+    }
+
     if (cambioAmbiente) {
         reproducirSeguro(motor.pistas[clave]);
     }
@@ -187,6 +227,15 @@ export const desactivarMusicaDesfile = () => {
     if (!estado) return;
     const motor = estado;
     motor.activo = false;
+
+    if (!motor.soportaVolumen) {
+        cancelarAnimacion(motor);
+        for (const p of Object.values(motor.pistas)) {
+            p?.pause?.();
+        }
+        return;
+    }
+
     const objetivos = construirObjetivos(motor.pistas, null, 0);
     animarVolumenes(objetivos, DURACION_FADE_OUT_MS, (m) => {
         if (m.activo) return;
@@ -194,4 +243,16 @@ export const desactivarMusicaDesfile = () => {
             p?.pause?.();
         }
     });
+};
+
+/**
+ * Restablece el estado interno del mezclador (útil para tests unitarios).
+ */
+export const reiniciarMotorMusica = () => {
+    if (!estado) return;
+    cancelarAnimacion(estado);
+    for (const p of Object.values(estado.pistas)) {
+        p?.pause?.();
+    }
+    estado = null;
 };
